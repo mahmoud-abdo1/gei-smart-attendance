@@ -1,0 +1,3315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080f1e" />
+  <meta name="application-name" content="GEI Smart Attendance" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GEI Attendance" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <title>GEI Smart Attendance | نظام الحضور الذكي</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #080f1e;
+      --panel: #101b31;
+      --panel-2: #172642;
+      --border: #25385c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --navy: #0f2347;
+      --red: #d92338;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #172d58 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 76px;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: rgba(16, 27, 49, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-bottom: 3px solid var(--red);
+      padding: 15px 20px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    body.student-mode .brand p,
+    body.student-mode .card-header .card-sub {
+      display: none !important;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill, .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      background: var(--success-bg);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .role-pill {
+      background: rgba(37, 99, 235, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn.is-busy {
+      transform: scale(0.97);
+      opacity: 0.85;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
+      pointer-events: none;
+    }
+    .btn.is-error-shake {
+      animation: btnShake 0.28s ease;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+    }
+    @keyframes btnShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: #213459; }
+    .btn-lang { background: #ffffff; color: var(--navy); border-color: #cbd5e1; font-weight: 700; }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: var(--danger-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2, .card-header h3 { margin: 0; font-size: 16px; }
+
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .session-setup-grid {
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #080f1e;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+
+    .context-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      font-size: 13px;
+      color: #dbeafe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    body.student-mode .context-banner { display: none !important; }
+    .badges-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    body.student-mode .stats { display: none !important; }
+    .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 16px; }
+    .stat-label { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 24px; font-weight: 800; color: #fff; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+
+    .alert { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
+    .alert.show { display: block; }
+    .alert.ok { background: var(--success-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .alert.err { background: var(--danger-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .alert.warn { background: var(--warning-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 10px; text-align: start; border-bottom: 1px solid #1e2d4a; white-space: nowrap; }
+    th { color: #93c5fd; font-size: 12.5px; background: rgba(8, 15, 30, 0.72); }
+    tr:hover td { background: rgba(24, 39, 68, 0.5); }
+
+    .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+    .sec-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      margin-inline-start: 6px;
+      direction: ltr;
+    }
+    .sec-badge.sec-a1 { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .sec-badge.sec-a2 { background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
+    .sec-badge.sec-a3 { background: rgba(74, 222, 128, 0.18); color: #86efac; border-color: rgba(74, 222, 128, 0.45); }
+    .sec-badge.sec-a4 { background: rgba(244, 114, 182, 0.18); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.45); }
+    .sec-badge.sec-a5 { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.45); }
+    .sec-badge.sec-a6 { background: rgba(251, 146, 60, 0.18); color: #fdba74; border-color: rgba(251, 146, 60, 0.45); }
+
+    .device-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .uid-code {
+      font-family: Consolas, monospace;
+      background: #080f1e;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #25385c;
+      font-size: 12px;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar input, .toolbar select {
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #080f1e;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+    }
+    .bulk-bar.show { display: flex; }
+    .bulk-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .bulk-controls select, .bulk-controls input {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #080f1e;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+
+    .confirm-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.8);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .confirm-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .undo-bar {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      right: 18px;
+      max-width: 560px;
+      margin: 0 auto;
+      background: #172642;
+      border: 1px solid #3b82f6;
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      z-index: 1001;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body class="student-mode">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-box">
+        <div class="logo-card" title="Giza Engineering Institute - GEI">
+          <svg viewBox="0 0 260 126" width="118" height="57" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 14 H104 V31 H36 V67 H84 V53 H60 V39 H104 V84 H18 Z" fill="#0f2347"/>
+            <path d="M116 14 H198 V30 H134 V41 H186 V55 H134 V68 H198 V84 H116 Z" fill="#0f2347"/>
+            <rect x="214" y="14" width="22" height="70" fill="#0f2347"/>
+            <text x="130" y="102" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f2347" font-family="Tahoma, Arial, sans-serif">
+              معهد <tspan fill="#d92338">الجيزة</tspan> للهندسة
+            </text>
+            <line x1="18" y1="108" x2="242" y2="108" stroke="#d92338" stroke-width="2.5"/>
+            <text x="130" y="121" text-anchor="middle" font-size="10.2" font-weight="800" letter-spacing="0.4" fill="#0f2347" font-family="Arial, sans-serif">
+              <tspan fill="#d92338">GIZA</tspan> ENGINEERING INSTITUTE
+            </text>
+          </svg>
+        </div>
+        <div class="brand">
+          <h1 data-i18n="appTitle">نظام الحضور الذكي — معهد الجيزة للهندسة (GEI)</h1>
+          <p data-i18n="appSubtitle">Giza Engineering Institute</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="role-pill" id="roleBadge">الوضع الحالي: طالب</span>
+        <span class="status-pill" id="dbStatus">
+          <span class="dot"></span>
+          <span id="dbStatusText" data-i18n="connected">متصل بـ Supabase</span>
+        </span>
+        <button type="button" class="btn btn-primary" id="installAppBtn" style="display:none;" onclick="triggerPwaInstall()">تثبيت التطبيق</button>
+        <button type="button" class="btn btn-danger staff-only" id="logoutAuthBtn" style="display:none;" onclick="runActionWithButton(this, logoutAuthSession)">تسجيل خروج</button>
+        <button type="button" class="btn btn-lang" onclick="toggleLanguage()" id="langBtn">English</button>
+        <button type="button" class="btn btn-ghost" id="refreshBtn" onclick="runActionWithButton(this, refreshAll)" data-i18n="refresh">تحديث</button>
+        <button type="button" class="btn btn-success staff-only" id="exportBtn" onclick="runActionWithButton(this, exportAttendanceExcel)" data-i18n="exportCsv">تصدير Excel</button>
+      </div>
+    </header>
+
+    <section class="card" id="loginSectionCard">
+      <div class="card-header">
+        <h3>تسجيل دخول الدكتور / المطور</h3>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="authEmail">البريد الإلكتروني</label>
+          <input type="email" id="authEmail" value="" autocomplete="off" onkeydown="if(event.key==='Enter') loginWithSupabase()" />
+        </div>
+        <div class="field">
+          <label for="authPassword">كلمة المرور</label>
+          <input type="password" id="authPassword" value="" autocomplete="new-password" onkeydown="if(event.key==='Enter') loginWithSupabase()" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button type="button" class="btn btn-primary" id="loginSubmitBtn" onclick="loginWithSupabase()">تسجيل الدخول</button>
+        <button type="button" class="btn btn-ghost" id="forgotPasswordBtn" onclick="runActionWithButton(this, sendPasswordResetEmail)">نسيت كلمة المرور؟</button>
+      </div>
+      <div id="loginAlert" class="alert"></div>
+    </section>
+
+    <section class="card" id="recoveryPasswordCard" style="display:none;">
+      <div class="card-header">
+        <h3>تعيين كلمة مرور جديدة</h3>
+      </div>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">
+        أدخل كلمة المرور الجديدة لحسابك (6 أحرف فأكثر).
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="recoveryNewPassword">كلمة المرور الجديدة</label>
+          <input type="password" id="recoveryNewPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
+        </div>
+        <div class="field">
+          <label for="recoveryConfirmPassword">تأكيد كلمة المرور الجديدة</label>
+          <input type="password" id="recoveryConfirmPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-success" id="saveRecoveryPassBtn" onclick="completePasswordRecovery()">حفظ كلمة المرور الجديدة</button>
+        <button type="button" class="btn btn-ghost" onclick="dismissRecoveryPasswordCard()">إغلاق</button>
+      </div>
+      <div id="recoveryAlert" class="alert"></div>
+    </section>
+
+    <section class="card staff-only" id="firstLoginPasswordCard" style="display:none;">
+      <div class="card-header">
+        <h3>تغيير كلمة المرور المبدئية</h3>
+        <span class="tag">أول تسجيل دخول</span>
+      </div>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">
+        تم إنشاء حسابك بكلمة مرور مبدئية من قِبل المطور. يمكنك تغييرها الآن لتأمين حسابك أو تخطي الخطوة مؤقتاً.
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="firstLoginNewPassword">كلمة المرور الجديدة (6 أحرف فأكثر)</label>
+          <input type="password" id="firstLoginNewPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') updateFirstLoginPassword()" />
+        </div>
+        <div class="field">
+          <label for="firstLoginConfirmPassword">تأكيد كلمة المرور الجديدة</label>
+          <input type="password" id="firstLoginConfirmPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') updateFirstLoginPassword()" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="saveFirstPassBtn" onclick="updateFirstLoginPassword()">تغيير كلمة المرور</button>
+        <button type="button" class="btn btn-ghost" id="skipFirstPassBtn" onclick="skipFirstLoginPasswordChange()">تخطي الآن</button>
+      </div>
+      <div id="firstPassAlert" class="alert"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="chainTitle">المسار الأكاديمي وتحديد الجلسة والجهاز</h2>
+      </div>
+
+      <div class="chain-grid">
+        <div class="field">
+          <label for="selDept" data-i18n="deptLabel">1. القسم (Department)</label>
+          <select id="selDept" onchange="onDeptChange()"></select>
+        </div>
+        <div class="field">
+          <label for="selYear" data-i18n="yearLabel">2. الفرقة الدراسية (Year)</label>
+          <select id="selYear" onchange="onYearChange()"></select>
+        </div>
+        <div class="field">
+          <label for="selCourse" data-i18n="courseLabel">3. المادة (Course)</label>
+          <select id="selCourse" onchange="onCourseChange()"></select>
+        </div>
+        <div class="field">
+          <label for="selKind" data-i18n="kindLabel">4. محاضرة أو سكشن</label>
+          <select id="selKind" onchange="onKindChange()">
+            <option value="Lecture" data-i18n="optLecture">محاضرة (Lecture)</option>
+            <option value="Section" data-i18n="optSection">سكشن (Section)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="session-setup-grid">
+        <div class="field" id="sectionBox">
+          <label for="selSectionName" data-i18n="sectionNameSelectLabel">اسم السكشن (Section)</label>
+          <select id="selSectionName" onchange="onSessionSetupChange()"></select>
+        </div>
+        <div class="field staff-only" id="deviceBox">
+          <label for="selDevice" data-i18n="deviceSelectLabel">جهاز الـ ESP المستخدم</label>
+          <select id="selDevice" onchange="onSessionSetupChange()"></select>
+        </div>
+        <div class="field staff-only" id="sessionNameBox">
+          <label for="selSessionName" data-i18n="sessionNameLabel">اسم / رقم الجلسة الحالية (يحدده الدكتور أو المطور)</label>
+          <input type="text" id="selSessionName" onchange="onSessionNameInputChange()" onkeydown="if(event.key==='Enter') onSessionNameInputChange()" />
+        </div>
+        <div class="field staff-only" id="savedSessionsBox">
+          <label for="selSavedSession" data-i18n="savedSessionsLabel">استكمال جلسة سابقة / مقفولة</label>
+          <select id="selSavedSession" onchange="onSelectSavedSession()"></select>
+        </div>
+      </div>
+
+      <div class="context-banner staff-only" id="contextSummary">
+        <span id="contextText">-</span>
+        <div class="badges-group">
+          <span id="sessionNameBadge" class="tag">Session 1</span>
+          <span id="deviceBadge" class="device-tag">Device 1</span>
+          <span id="sessionLockBadge" class="tag">Closed</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats staff-only" id="statsSection">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statStudents">طلاب هذا القسم والفرقة والمادة</div>
+        <div class="stat-value" id="statStudents">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statLogs">حضور هذه الجلسة</div>
+        <div class="stat-value" id="statLogs">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statToday">حضور اليوم في الجلسة</div>
+        <div class="stat-value" id="statToday">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="statRate">نسبة الحضور في الجلسة</div>
+        <div class="stat-value" id="statRate">0%</div>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabsBar">
+      <button type="button" class="tab-btn active" data-tab="tab-attendance" data-i18n="tabAttendance" onclick="switchTab('tab-attendance', this)">الحضور والبيانات</button>
+      <button type="button" class="tab-btn staff-only" data-tab="tab-students" data-i18n="tabStudents" onclick="switchTab('tab-students', this)">إدارة الطلاب والكروت</button>
+      <button type="button" class="tab-btn dev-only" data-tab="tab-developer" data-i18n="tabDeveloper" onclick="switchTab('tab-developer', this)">إدارة الهيكل والأجهزة</button>
+    </nav>
+
+    <section id="tab-attendance" class="tab-panel active">
+      <div class="grid-2 staff-only" id="staffAttendanceBox">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="quickAttTitle">تسجيل حضور للجلسة الحالية (مرة واحدة بالجلسة)</h3>
+          </div>
+          <div class="field">
+            <label for="attUid" data-i18n="rfidUidLabel">رقم كارت RFID (UID) أو كود الطالب</label>
+            <input type="text" id="attUid" onkeydown="if(event.key==='Enter') handleRecordAttendance()" />
+          </div>
+          <button type="button" class="btn btn-primary" id="recordAttBtn" style="width:100%;" onclick="handleRecordAttendance()" data-i18n="recordBtn">تسجيل الحضور الآن</button>
+          <div id="attAlert" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="sessionControlTitle">التحكم الآمن في الجلسة الحالية</h3>
+          </div>
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+            الجلسة لا تُفتح تلقائياً؛ أي فتح لجلسة أو بدء جلسة جديدة يتطلب تأكيداً صريحاً لحماية الحضور.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="newSessionBtn" onclick="requestStartNextSession()" data-i18n="newSessionBtn">بدء جلسة جديدة</button>
+            <button type="button" class="btn btn-success" id="openSessionBtn" onclick="requestOpenSession()" data-i18n="openSessionBtn">فتح / استكمال الجلسة</button>
+            <button type="button" class="btn btn-danger" id="closeSessionBtn" onclick="runActionWithButton(this, () => toggleSessionOpen(false))" data-i18n="closeSessionBtn">إغلاق الجلسة</button>
+          </div>
+          <div id="sessionAlert" class="alert"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="attLogTitle">سجل الحضور (حسب الجلسة الحالية فقط)</h3>
+          <div class="toolbar">
+            <input type="text" id="attSearch" data-i18n-placeholder="searchPlaceholder" placeholder="بحث..." oninput="renderCurrentPathView()" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="colStudentName">اسم الطالب</th>
+                <th data-i18n="colCode">الكود</th>
+                <th data-i18n="colUid" class="staff-only">RFID UID</th>
+                <th data-i18n="colDevice" class="staff-only">الجهاز</th>
+                <th data-i18n="colSession">الجلسة</th>
+                <th data-i18n="colTime">الوقت والتاريخ</th>
+                <th data-i18n="colAttCount">حالة الجلسة</th>
+                <th class="staff-only" data-i18n="colActions">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceBody">
+              <tr><td colspan="8" data-i18n="loading">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="rosterTitle">سجل الطلاب (حسب القسم والفرقة والمادة والسكشن)</h3>
+          <div class="toolbar staff-only" id="rosterToolbar">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="selectAllRosterCb" onchange="toggleSelectAllRoster(this.checked)" />
+              <span data-i18n="selectAll">تحديد الكل</span>
+            </label>
+            <input type="text" id="rosterSearch" data-i18n-placeholder="searchPlaceholder" placeholder="بحث..." oninput="renderCurrentPathView()" />
+          </div>
+        </div>
+
+        <div class="bulk-bar staff-only" id="bulkActionsBar">
+          <div>
+            <strong id="selectedCountText">0 محدد</strong>
+          </div>
+          <div class="bulk-controls">
+            <select id="bulkActionType" onchange="clearAlert('bulkAlert'); onBulkActionTypeChange()">
+              <option value="year">تغيير السنة الدراسية</option>
+              <option value="section">تعيين / تغيير السكشن</option>
+              <option value="course">إضافة لمادة أخرى</option>
+              <option value="delete">حذف المحددين</option>
+            </select>
+
+            <select id="bulkYearSelect" onchange="clearAlert('bulkAlert')"></select>
+
+            <select id="bulkSectionSelect" onchange="clearAlert('bulkAlert')" style="display:none;"></select>
+            <input type="text" id="bulkCustomSectionInput" oninput="clearAlert('bulkAlert')" placeholder="A1" style="display:none; width:85px;" />
+
+            <select id="bulkTargetCourseSelect" onchange="clearAlert('bulkAlert')" style="display:none; min-width:210px;"></select>
+
+            <button type="button" class="btn btn-primary btn-sm" id="applyBulkBtn" onclick="runActionWithButton(this, applyBulkStudentAction)">تنفيذ على المحددين</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearAlert('bulkAlert'); clearRosterSelection()">إلغاء التحديد</button>
+          </div>
+        </div>
+        <div id="bulkAlert" class="alert"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="staff-only" style="width:38px;">
+                  <input type="checkbox" id="headerSelectAllCb" onchange="toggleSelectAllRoster(this.checked)" />
+                </th>
+                <th>#</th>
+                <th data-i18n="colStudentName">اسم الطالب</th>
+                <th data-i18n="colCode">الكود</th>
+                <th data-i18n="colSection">السكشن</th>
+                <th data-i18n="colAttCount">حضور الجلسة</th>
+                <th data-i18n="colTotalCourseAtt">إجمالي حضور المسار</th>
+                <th data-i18n="colUid" class="staff-only">RFID UID</th>
+                <th class="staff-only" data-i18n="colActions">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="rosterBody">
+              <tr><td colspan="8" data-i18n="loading">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-students" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3 id="studentFormTitle" data-i18n="addStudentTitle">إضافة طالب جديد للقسم والفرقة والمادة الحالية</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="cancelEditStudentBtn" style="display:none;" onclick="resetStudentForm()" data-i18n="cancelEdit">إلغاء التعديل</button>
+        </div>
+        <input type="hidden" id="editStudentId" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="stName" data-i18n="studentNameLabel">اسم الطالب الكامل *</label>
+            <input type="text" id="stName" />
+          </div>
+          <div class="field">
+            <label for="stCode" data-i18n="studentCodeLabel">الكود الجامعي</label>
+            <input type="text" id="stCode" />
+          </div>
+          <div class="field">
+            <label for="stUid" data-i18n="rfidUidReqLabel">رقم كارت RFID (UID) *</label>
+            <input type="text" id="stUid" />
+          </div>
+          <div class="field">
+            <label for="stSection" data-i18n="studentSectionLabel">السكشن (مثال: A1)</label>
+            <input type="text" id="stSection" list="sectionsDatalist" />
+            <datalist id="sectionsDatalist"></datalist>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveStudent()" data-i18n="saveStudentBtn">حفظ بيانات الطالب</button>
+        <div id="stAlert" class="alert"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="bulkImportTitle">إضافة مجموعة طلاب دفعة واحدة</h3>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="bulkImportSection" data-i18n="studentSectionLabel">السكشن للمجموعة (اختياري)</label>
+            <input type="text" id="bulkImportSection" list="sectionsDatalist" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="bulkImportText" data-i18n="bulkImportLabel">الاسم، الكود، رقم الـ ID / الكارت (كل طالب في سطر: الاسم, الكود, RFID ID)</label>
+          <textarea id="bulkImportText"></textarea>
+        </div>
+        <button type="button" class="btn btn-success" id="bulkImportBtn" onclick="saveBulkStudents()" data-i18n="bulkImportBtn">إضافة المجموعة الآن</button>
+        <div id="bulkImportAlert" class="alert"></div>
+      </div>
+    </section>
+
+    <section id="tab-developer" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h3>إضافة حساب دكتور جديد</h3>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="newDocEmail">البريد الإلكتروني للدكتور</label>
+            <input type="email" id="newDocEmail" />
+          </div>
+          <div class="field">
+            <label for="newDocPassword">كلمة المرور المبدئية (6 أحرف فأكثر)</label>
+            <input type="password" id="newDocPassword" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-success" id="createDocBtn" onclick="runActionWithButton(this, createDoctorAuthAccount)">إنشاء حساب دكتور</button>
+        <div id="docAuthAlert" class="alert"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="structTitle">إدارة الهيكل</h3>
+          </div>
+
+          <div class="field">
+            <label for="onlyDeptName">1. إضافة قسم جديد</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="onlyDeptName" />
+              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneDept)">إضافة قسم</button>
+            </div>
+          </div>
+
+          <hr style="border:0; border-top:1px dashed var(--border); margin:14px 0;" />
+
+          <div class="field">
+            <label for="yearTargetDept">2. إضافة سنة دراسية جديدة على قسم</label>
+            <select id="yearTargetDept" style="margin-bottom:8px;"></select>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="onlyYearName" />
+              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneYear)">إضافة سنة</button>
+            </div>
+          </div>
+
+          <hr style="border:0; border-top:1px dashed var(--border); margin:14px 0;" />
+
+          <div class="field">
+            <label for="courseTargetDept">3. إضافة مادة وتحديد نوعها</label>
+            <select id="courseTargetDept" onchange="syncCourseTargetYears()" style="margin-bottom:8px;"></select>
+            <select id="courseTargetYear" style="margin-bottom:8px;"></select>
+            <input type="text" id="newCourseName" style="margin-bottom:8px;" />
+            <select id="newCourseType" onchange="toggleNewCourseSectionInput()" style="margin-bottom:8px;">
+              <option value="Lecture">محاضرة (Lecture)</option>
+              <option value="Section">سكشن (Section)</option>
+            </select>
+            <div id="newCourseSecWrap" style="display:none;">
+              <input type="text" id="newSectionName" />
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="runActionWithButton(this, addHierarchyItem)">إضافة المادة للهيكل</button>
+          <div id="devStructAlert" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="devicesTitle">إدارة أجهزة ESP</h3>
+          </div>
+          <div class="field">
+            <label for="newDeviceName" data-i18n="newDeviceLabel">إضافة جهاز ESP جديد</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="newDeviceName" />
+              <button type="button" class="btn btn-primary" onclick="runActionWithButton(this, addEspDevice)" data-i18n="addBtn">إضافة</button>
+            </div>
+          </div>
+          <div id="devicesList" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+          <div id="devAlert" class="alert"></div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+
+          <div class="field">
+            <label for="cfgUrl">Supabase Project URL</label>
+            <input type="text" id="cfgUrl" />
+          </div>
+          <div class="field">
+            <label for="cfgKey">Supabase Publishable Key</label>
+            <input type="text" id="cfgKey" />
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="runActionWithButton(this, saveSupabaseConfig)">حفظ إعدادات Supabase</button>
+            <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, resetSupabaseConfig)">استعادة الافتراضي</button>
+          </div>
+          <div id="sbAlert" class="alert"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="pathsListTitle">المسارات والسكاشن الحالية</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th data-i18n="deptLabel">القسم</th>
+                <th data-i18n="yearLabel">الفرقة</th>
+                <th data-i18n="courseLabel">المادة</th>
+                <th data-i18n="sectionsCol">السكاشن المتاحة</th>
+                <th data-i18n="colActions">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="pathsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة تأكيد أو رفض مباشرة -->
+  <div class="confirm-backdrop" id="confirmActionModal">
+    <div class="confirm-box">
+      <h3 id="confirmModalTitle" style="margin:0 0 8px; color:#fca5a5;">تأكيد الإجراء</h3>
+      <p id="confirmModalText" style="margin:0 0 14px; font-size:13.5px; color:var(--muted); line-height:1.6;"></p>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()">رفض / إلغاء</button>
+        <button type="button" class="btn btn-primary" id="confirmModalBtn">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="undo-bar" id="undoBar">
+    <span id="undoText" style="font-size:13px;">تم الحذف.</span>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-success btn-sm" onclick="runActionWithButton(this, undoLastDelete)">تراجع / استرجاع</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="hideUndoBar()">إخفاء</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://yvrpgrwnxtlrxrtjavwq.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JfNJ3RyR_syUq29oz9hXhQ_Y9UTODQo";
+    const DEV_EMAIL = "hoda01001924@gmail.com";
+
+    const STORAGE_KEYS = {
+      lang: "gei_lang_v12",
+      sbUrl: "gei_sb_url_v12",
+      sbKey: "gei_sb_key_v12",
+      courses: "gei_courses_v12",
+      devices: "gei_devices_v12",
+      selCourseId: "gei_sel_course_v12",
+      selKind: "gei_sel_kind_v12",
+      selSection: "gei_sel_section_v12",
+      selDevice: "gei_sel_device_v12",
+      sessionName: "gei_session_name_v12",
+      openSessions: "gei_open_sessions_v12",
+      logSessionsMap: "gei_log_sessions_map_v12",
+      studentSectionsMap: "gei_student_sections_map_v12",
+      studentCoursesMap: "gei_student_courses_map_v12"
+    };
+
+    const DEFAULT_COURSES = [
+      { id: "c1", dept: "هندسة الاتصالات والإلكترونيات", year: "الفرقة الثانية", course: "Electronic Circuits", sections: ["A1", "A2", "A3"] },
+      { id: "c2", dept: "هندسة الاتصالات والإلكترونيات", year: "الفرقة الثانية", course: "Field Theory", sections: ["A1", "A2", "A3"] },
+      { id: "c3", dept: "هندسة الحاسبات والنظم", year: "الفرقة الأولى", course: "Computer Architecture", sections: ["A1", "A2"] }
+    ];
+
+    const DEFAULT_DEVICES = ["Device 1"];
+
+    const I18N = {
+      ar: {
+        docTitle: "نظام الحضور الذكي | معهد الجيزة للهندسة (GEI)",
+        appTitle: "نظام الحضور الذكي — معهد الجيزة للهندسة (GEI)",
+        appSubtitle: "Giza Engineering Institute",
+        connected: "متصل بـ Supabase",
+        dbWarn: "تنبيه في الاتصال بقاعدة البيانات",
+        refresh: "تحديث",
+        exportCsv: "تصدير Excel",
+        chainTitle: "المسار الأكاديمي وتحديد الجلسة والجهاز",
+        deptLabel: "1. القسم (Department)",
+        yearLabel: "2. الفرقة الدراسية (Year)",
+        courseLabel: "3. المادة (Course)",
+        kindLabel: "4. محاضرة أو سكشن",
+        optLecture: "محاضرة (Lecture)",
+        optSection: "سكشن (Section)",
+        sectionNameSelectLabel: "اسم السكشن (Section)",
+        deviceSelectLabel: "جهاز الـ ESP المستخدم",
+        sessionNameLabel: "اسم / رقم الجلسة الحالية (يحدده الدكتور أو المطور)",
+        savedSessionsLabel: "اختيار جلسة سابقة (تفتح بإذنك فقط)",
+        statStudents: "طلاب هذا القسم والفرقة والمادة",
+        statLogs: "حضور هذه الجلسة",
+        statToday: "حضور اليوم في الجلسة",
+        statRate: "نسبة الحضور في الجلسة",
+        tabAttendance: "الحضور والبيانات",
+        tabStudents: "إدارة الطلاب والكروت",
+        tabDeveloper: "إدارة الهيكل والأجهزة",
+        quickAttTitle: "تسجيل حضور للجلسة الحالية (مرة واحدة بالجلسة)",
+        rfidUidLabel: "رقم كارت RFID (UID) أو كود الطالب",
+        recordBtn: "تسجيل الحضور الآن",
+        sessionControlTitle: "التحكم الآمن في الجلسة الحالية",
+        newSessionBtn: "بدء جلسة جديدة",
+        openSessionBtn: "فتح / استكمال الجلسة",
+        closeSessionBtn: "إغلاق الجلسة",
+        attLogTitle: "سجل الحضور (حسب الجلسة الحالية فقط)",
+        searchPlaceholder: "بحث...",
+        colStudentName: "اسم الطالب",
+        colCode: "الكود",
+        colSection: "السكشن",
+        colUid: "RFID UID",
+        colDevice: "الجهاز",
+        colSession: "الجلسة",
+        colTime: "الوقت والتاريخ",
+        colAttCount: "حالة الجلسة",
+        colTotalCourseAtt: "إجمالي حضور المسار",
+        colActions: "إجراءات",
+        rosterTitle: "سجل الطلاب",
+        selectAll: "تحديد الكل",
+        addStudentTitle: "إضافة طالب جديد للقسم والفرقة والمادة الحالية",
+        editStudentTitle: "تعديل بيانات الطالب",
+        cancelEdit: "إلغاء التعديل",
+        studentNameLabel: "اسم الطالب الكامل *",
+        studentCodeLabel: "الكود الجامعي",
+        rfidUidReqLabel: "رقم كارت RFID (UID) *",
+        studentSectionLabel: "السكشن (مثال: A1)",
+        saveStudentBtn: "حفظ بيانات الطالب",
+        bulkImportTitle: "إضافة مجموعة طلاب دفعة واحدة",
+        bulkImportLabel: "الاسم، الكود، رقم الـ ID / الكارت (كل طالب في سطر: الاسم, الكود, RFID ID)",
+        bulkImportBtn: "إضافة المجموعة الآن",
+        structTitle: "إدارة الهيكل",
+        devicesTitle: "إدارة أجهزة ESP",
+        newDeviceLabel: "إضافة جهاز ESP جديد",
+        addBtn: "إضافة",
+        pathsListTitle: "المسارات والسكاشن الحالية",
+        sectionsCol: "السكاشن المتاحة",
+        loading: "جاري التحميل...",
+        noLogs: "لا توجد سجلات حضور لهذه الجلسة بعد.",
+        noStudents: "لا يوجد طلاب مسجلون في هذا القسم وهذه الفرقة وهذه المادة بعد.",
+        roleNames: { student: "طالب", staff: "دكتور / معيد", developer: "مطور" },
+        locale: "ar-EG"
+      },
+      en: {
+        docTitle: "Smart Attendance System | Giza Engineering Institute (GEI)",
+        appTitle: "Smart Attendance System — Giza Engineering Institute (GEI)",
+        appSubtitle: "Giza Engineering Institute",
+        connected: "Connected to Supabase",
+        dbWarn: "Database connection warning",
+        refresh: "Refresh",
+        exportCsv: "Export Excel",
+        chainTitle: "Academic Path, Session & ESP Device",
+        deptLabel: "1. Department",
+        yearLabel: "2. Year",
+        courseLabel: "3. Course",
+        kindLabel: "4. Lecture or Section",
+        optLecture: "Lecture",
+        optSection: "Section",
+        sectionNameSelectLabel: "Section Name",
+        deviceSelectLabel: "Active ESP Device",
+        sessionNameLabel: "Current Session Name / # (Set by Doctor or Developer)",
+        savedSessionsLabel: "Select Saved Session (Manual Open Required)",
+        statStudents: "Students in Dept, Year & Course",
+        statLogs: "Session Attendance",
+        statToday: "Today's Session Logs",
+        statRate: "Session Attendance Rate",
+        tabAttendance: "Attendance & Records",
+        tabStudents: "Students & Cards",
+        tabDeveloper: "Structure & Devices",
+        quickAttTitle: "Record Attendance (Once per Session)",
+        rfidUidLabel: "RFID Card UID or Student Code",
+        recordBtn: "Record Attendance Now",
+        sessionControlTitle: "Secure Session Control",
+        newSessionBtn: "Start New Session",
+        openSessionBtn: "Open / Resume Session",
+        closeSessionBtn: "Close Session",
+        attLogTitle: "Attendance Log (Current Session Only)",
+        searchPlaceholder: "Search...",
+        colStudentName: "Student Name",
+        colCode: "Code",
+        colSection: "Section",
+        colUid: "RFID UID",
+        colDevice: "Device",
+        colSession: "Session",
+        colTime: "Date & Time",
+        colAttCount: "Session Status",
+        colTotalCourseAtt: "Total Course Attendance",
+        colActions: "Actions",
+        rosterTitle: "Student Roster",
+        selectAll: "Select All",
+        addStudentTitle: "Add Student to Current Dept, Year & Course",
+        editStudentTitle: "Edit Student Details",
+        cancelEdit: "Cancel Edit",
+        studentNameLabel: "Full Student Name *",
+        studentCodeLabel: "Student ID / Code",
+        rfidUidReqLabel: "RFID Card UID *",
+        studentSectionLabel: "Section (e.g. A1)",
+        saveStudentBtn: "Save Student",
+        bulkImportTitle: "Bulk Add Students",
+        bulkImportLabel: "Name, Code, RFID ID (one student per line: Name, Code, RFID ID)",
+        bulkImportBtn: "Import Students Now",
+        structTitle: "Manage Structure",
+        devicesTitle: "ESP Devices Management",
+        newDeviceLabel: "Add New ESP Device",
+        addBtn: "Add",
+        pathsListTitle: "Existing Courses & Sections",
+        sectionsCol: "Available Sections",
+        loading: "Loading...",
+        noLogs: "No attendance logs for this session yet.",
+        noStudents: "No students registered in this department, year, and course yet.",
+        roleNames: { student: "Student", staff: "Doctor / TA", developer: "Developer" },
+        locale: "en-US"
+      }
+    };
+
+    let lang = localStorage.getItem(STORAGE_KEYS.lang) || "ar";
+    let role = "student";
+    let activeSbUrl = localStorage.getItem(STORAGE_KEYS.sbUrl) || SUPABASE_URL;
+    let activeSbKey = localStorage.getItem(STORAGE_KEYS.sbKey) || SUPABASE_KEY;
+    let clientSb = supabase.createClient(activeSbUrl, activeSbKey);
+    let authCreatorClient = supabase.createClient(activeSbUrl, activeSbKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    let currentAuthUser = null;
+    let settingsChannel = null;
+    let deferredInstallPrompt = null;
+
+    let courses = JSON.parse(localStorage.getItem(STORAGE_KEYS.courses) || "null") || DEFAULT_COURSES;
+    let devices = JSON.parse(localStorage.getItem(STORAGE_KEYS.devices) || "null") || DEFAULT_DEVICES;
+    if (!devices.length) devices = ["Device 1"];
+
+    let selCourseId = localStorage.getItem(STORAGE_KEYS.selCourseId) || courses[0]?.id || "";
+    let selKind = localStorage.getItem(STORAGE_KEYS.selKind) || "Lecture";
+    let selSection = localStorage.getItem(STORAGE_KEYS.selSection) || "";
+    let selDevice = localStorage.getItem(STORAGE_KEYS.selDevice) || devices[0];
+    let sessionName = localStorage.getItem(STORAGE_KEYS.sessionName) || "Session 1";
+    let openSessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.openSessions) || "[]");
+    let logSessionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.logSessionsMap) || "{}");
+    let studentSectionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentSectionsMap) || "{}");
+    let studentCoursesMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentCoursesMap) || "{}");
+
+    let allStudents = [];
+    let allLogs = [];
+    let selectedStudentIds = new Set();
+
+    let pendingConfirmAction = null;
+    let lastDeletedRecord = null;
+    let undoTimer = null;
+
+    document.getElementById("cfgUrl").value = activeSbUrl;
+    document.getElementById("cfgKey").value = activeSbKey;
+
+    function buildAppIconPngDataUrl(size) {
+      const svgMarkup = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f2347"/>
+              <stop offset="100%" stop-color="#080f1e"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+          <rect x="26" y="26" width="460" height="460" rx="92" fill="none" stroke="#2563eb" stroke-width="6" stroke-opacity="0.45"/>
+          <path d="M112 132 H304 V178 H164 V300 H268 V256 H208 V216 H304 V380 H112 Z" fill="#ffffff"/>
+          <text x="256" y="438" text-anchor="middle" font-size="56" font-weight="900" fill="#ffffff" font-family="Arial, sans-serif" letter-spacing="3">
+            GEI<tspan fill="#d92338">.</tspan>
+          </text>
+          <circle cx="384" cy="148" r="58" fill="#d92338"/>
+          <path d="M358 148 L376 166 L412 130" stroke="#ffffff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `.trim();
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const img = new Image();
+        const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+
+        img.onload = () => {
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          URL.revokeObjectURL(url);
+          const pngUrl = canvas.toDataURL("image/png");
+          if (size === 192) {
+            const appleLink = document.getElementById("appleTouchIconLink");
+            if (appleLink) appleLink.href = pngUrl;
+          }
+          setupPwaManifestAndWorker(pngUrl);
+        };
+        img.src = url;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+      } catch (_) {
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
+      }
+    }
+
+    function setupPwaManifestAndWorker(icon192DataUrl) {
+      const iconUrl = icon192DataUrl || buildAppIconPngDataUrl(192);
+      const manifestObj = {
+        name: "نظام الحضور الذكي - معهد الجيزة للهندسة (GEI)",
+        short_name: "GEI Attendance",
+        description: "Giza Engineering Institute Smart Attendance System",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#080f1e",
+        theme_color: "#080f1e",
+        orientation: "portrait-primary",
+        icons: [
+          {
+            src: iconUrl,
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any maskable"
+          },
+          {
+            src: iconUrl,
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any maskable"
+          }
+        ]
+      };
+
+      const manifestLink = document.getElementById("pwaManifestLink");
+      if (manifestLink) {
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+      }
+
+      if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+        const swCode = `
+          self.addEventListener("install", (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.style.display = "";
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.style.display = "none";
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("installAppBtn");
+      if (btn) btn.style.display = "none";
+    }
+
+    function t(key) {
+      return I18N[lang][key];
+    }
+
+    function normalizeSessionName(val) {
+      const clean = String(val || "").trim();
+      return clean || "Session 1";
+    }
+
+    function isSessionCurrentlyOpen(targetName = sessionName) {
+      return openSessions.includes(buildSessionKeyWithName(targetName));
+    }
+
+    let isSyncingCloud = false;
+
+    function writeLocalConfigCache() {
+      localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(courses));
+      localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(devices));
+      localStorage.setItem(STORAGE_KEYS.selCourseId, selCourseId);
+      localStorage.setItem(STORAGE_KEYS.selKind, selKind);
+      localStorage.setItem(STORAGE_KEYS.selSection, selSection);
+      localStorage.setItem(STORAGE_KEYS.selDevice, selDevice);
+      localStorage.setItem(STORAGE_KEYS.sessionName, sessionName);
+      localStorage.setItem(STORAGE_KEYS.openSessions, JSON.stringify(openSessions));
+      localStorage.setItem(STORAGE_KEYS.logSessionsMap, JSON.stringify(logSessionsMap));
+      localStorage.setItem(STORAGE_KEYS.studentSectionsMap, JSON.stringify(studentSectionsMap));
+      localStorage.setItem(STORAGE_KEYS.studentCoursesMap, JSON.stringify(studentCoursesMap));
+    }
+
+    async function pushSettingsToCloud() {
+      if (!currentAuthUser || isSyncingCloud) return;
+      try {
+        const activeCourseObj = getActiveCourse();
+        const isOpen = isSessionCurrentlyOpen();
+        const payload = {
+          id: "main_config",
+          data: {
+            courses,
+            devices,
+            selCourseId,
+            selKind,
+            selSection,
+            selDevice,
+            sessionName: normalizeSessionName(sessionName),
+            activeSessionTag: isOpen && activeCourseObj ? getSessionScopeTag(activeCourseObj) : "",
+            sessionIsOpen: isOpen,
+            openSessions,
+            logSessionsMap,
+            studentSectionsMap,
+            studentCoursesMap
+          },
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await clientSb
+          .from("system_settings")
+          .upsert(payload, { onConflict: "id" });
+        if (error) {
+          console.warn("Cloud settings sync warning:", error.message);
+        }
+      } catch (e) {
+        console.warn("Cloud settings sync error:", e);
+      }
+    }
+
+    function applyCloudSettingsPayload(d) {
+      if (!d || typeof d !== "object") return;
+      if (Array.isArray(d.courses) && d.courses.length) courses = d.courses;
+      if (Array.isArray(d.devices) && d.devices.length) devices = d.devices;
+      if (typeof d.selCourseId === "string" && d.selCourseId) selCourseId = d.selCourseId;
+      if (d.selKind === "Lecture" || d.selKind === "Section") selKind = d.selKind;
+      if (typeof d.selSection === "string") selSection = d.selSection;
+      if (typeof d.selDevice === "string" && d.selDevice) selDevice = d.selDevice;
+      if (typeof d.sessionName === "string") sessionName = normalizeSessionName(d.sessionName);
+      openSessions = Array.isArray(d.openSessions) ? d.openSessions : [];
+      logSessionsMap = (d.logSessionsMap && typeof d.logSessionsMap === "object" && !Array.isArray(d.logSessionsMap))
+        ? { ...d.logSessionsMap }
+        : {};
+      studentSectionsMap = (d.studentSectionsMap && typeof d.studentSectionsMap === "object" && !Array.isArray(d.studentSectionsMap))
+        ? { ...d.studentSectionsMap }
+        : {};
+      studentCoursesMap = (d.studentCoursesMap && typeof d.studentCoursesMap === "object" && !Array.isArray(d.studentCoursesMap))
+        ? { ...d.studentCoursesMap }
+        : {};
+      writeLocalConfigCache();
+    }
+
+    async function syncSettingsFromCloud() {
+      if (!currentAuthUser) return;
+      isSyncingCloud = true;
+      try {
+        const { data, error } = await clientSb
+          .from("system_settings")
+          .select("data")
+          .eq("id", "main_config")
+          .maybeSingle();
+        if (!error && data?.data) applyCloudSettingsPayload(data.data);
+      } finally {
+        isSyncingCloud = false;
+      }
+    }
+
+    function unsubscribeSettingsRealtime() {
+      if (settingsChannel) {
+        clientSb.removeChannel(settingsChannel);
+        settingsChannel = null;
+      }
+    }
+
+    function subscribeSettingsRealtime() {
+      unsubscribeSettingsRealtime();
+      if (!currentAuthUser) return;
+      settingsChannel = clientSb
+        .channel("gei-system-settings-sync")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "system_settings", filter: "id=eq.main_config" },
+          async (payload) => {
+            if (!currentAuthUser || isSyncingCloud) return;
+            const nextData = payload?.new?.data;
+            if (!nextData) return;
+            isSyncingCloud = true;
+            try {
+              applyCloudSettingsPayload(nextData);
+              renderSelectors();
+              if (role === "developer") {
+                populateStructureSelectors();
+                renderPathsTable();
+                renderDevicesUI();
+              }
+              await Promise.all([fetchStudents(), fetchLogs()]);
+              renderCurrentPathView();
+            } finally {
+              isSyncingCloud = false;
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.lang, lang);
+      writeLocalConfigCache();
+      pushSettingsToCloud();
+    }
+
+    async function runActionWithButton(btn, fn, busyLabel) {
+      if (!btn || btn.dataset.running === "1") return await fn();
+      btn.dataset.running = "1";
+      const origHtml = btn.innerHTML;
+      const origDisabled = btn.disabled;
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      btn.classList.remove("is-error-shake");
+      if (busyLabel) btn.textContent = busyLabel;
+      try {
+        return await fn();
+      } catch (err) {
+        btn.classList.add("is-error-shake");
+        setTimeout(() => btn.classList.remove("is-error-shake"), 350);
+        throw err;
+      } finally {
+        btn.disabled = origDisabled;
+        btn.classList.remove("is-busy");
+        btn.innerHTML = origHtml;
+        delete btn.dataset.running;
+      }
+    }
+
+    function triggerButtonErrorFeedback(btn) {
+      if (!btn) return;
+      btn.disabled = false;
+      btn.classList.remove("is-busy");
+      btn.classList.add("is-error-shake");
+      setTimeout(() => btn.classList.remove("is-error-shake"), 350);
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.title = t("docTitle");
+      document.getElementById("langBtn").textContent = lang === "ar" ? "English" : "العربية";
+      const installBtn = document.getElementById("installAppBtn");
+      if (installBtn) installBtn.textContent = lang === "ar" ? "تثبيت التطبيق" : "Install App";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (typeof I18N[lang][k] === "string") el.textContent = I18N[lang][k];
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const k = el.getAttribute("data-i18n-placeholder");
+        if (typeof I18N[lang][k] === "string") el.placeholder = I18N[lang][k];
+      });
+      applyRoleUI();
+      renderSelectors();
+      renderDevicesUI();
+      renderCurrentPathView();
+    }
+
+    function toggleLanguage() {
+      lang = lang === "ar" ? "en" : "ar";
+      saveState();
+      applyLanguage();
+    }
+
+    function syncFirstLoginPasswordPrompt() {
+      const card = document.getElementById("firstLoginPasswordCard");
+      if (!card) return;
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      const needsChange = Boolean(currentAuthUser?.user_metadata?.force_password_change);
+      card.style.display = (isStaffOrDev && needsChange) ? "" : "none";
+    }
+
+    function skipFirstLoginPasswordChange() {
+      const card = document.getElementById("firstLoginPasswordCard");
+      if (card) card.style.display = "none";
+      clearAlert("firstPassAlert");
+    }
+
+    async function updateFirstLoginPassword() {
+      const btn = document.getElementById("saveFirstPassBtn");
+      const passEl = document.getElementById("firstLoginNewPassword");
+      const confirmEl = document.getElementById("firstLoginConfirmPassword");
+      const newPassword = passEl.value || "";
+      const confirmPassword = confirmEl.value || "";
+
+      if (newPassword.length < 6) {
+        showAlert("firstPassAlert", "err", "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showAlert("firstPassAlert", "err", "كلمتا المرور غير متطابقتين.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      await runActionWithButton(btn, async () => {
+        const { data, error } = await clientSb.auth.updateUser({
+          password: newPassword,
+          data: { force_password_change: false }
+        });
+        if (error) {
+          showAlert("firstPassAlert", "err", "تعذر تحديث كلمة المرور: " + error.message);
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+        if (data?.user) currentAuthUser = data.user;
+        passEl.value = "";
+        confirmEl.value = "";
+        showAlert("firstPassAlert", "ok", "تم تغيير كلمة المرور بنجاح.");
+        setTimeout(() => {
+          clearAlert("firstPassAlert");
+          syncFirstLoginPasswordPrompt();
+        }, 1200);
+      }, "جاري الحفظ...");
+    }
+
+    async function sendPasswordResetEmail() {
+      const btn = document.getElementById("forgotPasswordBtn");
+      const emailEl = document.getElementById("authEmail");
+      const email = (emailEl.value || "").trim();
+
+      if (!email) {
+        showAlert("loginAlert", "warn", "اكتب البريد الإلكتروني أولاً ثم اضغط على (نسيت كلمة المرور؟).");
+        triggerButtonErrorFeedback(btn);
+        emailEl.focus();
+        return;
+      }
+
+      const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await clientSb.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl
+      });
+
+      if (error) {
+        showAlert("loginAlert", "err", "تعذر إرسال رابط الاستعادة: " + error.message);
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      showAlert("loginAlert", "ok", `تم إرسال رابط استعادة كلمة المرور إلى (${email}). افتح الرابط من بريدك لتعيين كلمة مرور جديدة.`);
+    }
+
+    function dismissRecoveryPasswordCard() {
+      const card = document.getElementById("recoveryPasswordCard");
+      if (card) card.style.display = "none";
+      document.getElementById("recoveryNewPassword").value = "";
+      document.getElementById("recoveryConfirmPassword").value = "";
+      clearAlert("recoveryAlert");
+    }
+
+    async function completePasswordRecovery() {
+      const btn = document.getElementById("saveRecoveryPassBtn");
+      const passEl = document.getElementById("recoveryNewPassword");
+      const confirmEl = document.getElementById("recoveryConfirmPassword");
+      const newPassword = passEl.value || "";
+      const confirmPassword = confirmEl.value || "";
+
+      if (newPassword.length < 6) {
+        showAlert("recoveryAlert", "err", "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showAlert("recoveryAlert", "err", "كلمتا المرور غير متطابقتين.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      await runActionWithButton(btn, async () => {
+        const { data, error } = await clientSb.auth.updateUser({
+          password: newPassword,
+          data: { force_password_change: false }
+        });
+        if (error) {
+          showAlert("recoveryAlert", "err", "تعذر تعيين كلمة المرور الجديدة: " + error.message);
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+        if (data?.user) currentAuthUser = data.user;
+        passEl.value = "";
+        confirmEl.value = "";
+        showAlert("recoveryAlert", "ok", "تم تعيين كلمة المرور الجديدة بنجاح.");
+        syncFirstLoginPasswordPrompt();
+        setTimeout(() => dismissRecoveryPasswordCard(), 1200);
+      }, "جاري التحديث...");
+    }
+
+    function applyRoleUI() {
+      const emailSuffix = currentAuthUser?.email ? ` (${currentAuthUser.email})` : "";
+      const label = (lang === "ar" ? `الوضع الحالي: ${t("roleNames")[role]}` : `Current Mode: ${t("roleNames")[role]}`) + emailSuffix;
+      document.getElementById("roleBadge").textContent = label;
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      const isDev = Boolean(currentAuthUser) && role === "developer";
+      document.body.classList.toggle("student-mode", !isStaffOrDev);
+      document.getElementById("loginSectionCard").style.display = currentAuthUser ? "none" : "";
+      document.querySelectorAll(".staff-only").forEach(el => {
+        if (el.id === "firstLoginPasswordCard") return;
+        el.style.display = isStaffOrDev ? "" : "none";
+      });
+      document.querySelectorAll(".dev-only").forEach(el => { el.style.display = isDev ? "" : "none"; });
+      syncFirstLoginPasswordPrompt();
+      const logoutAuthBtn = document.getElementById("logoutAuthBtn");
+      if (logoutAuthBtn) logoutAuthBtn.style.display = currentAuthUser ? "" : "none";
+      const activeTab = document.querySelector(".tab-panel.active");
+      if (activeTab && activeTab.id === "tab-developer" && !isDev) {
+        switchTab("tab-attendance", document.querySelector('.tab-btn[data-tab="tab-attendance"]'));
+      } else if (activeTab && activeTab.id === "tab-students" && !isStaffOrDev) {
+        switchTab("tab-attendance", document.querySelector('.tab-btn[data-tab="tab-attendance"]'));
+      }
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId)?.classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (tabId === "tab-students") {
+        syncSectionDatalist();
+      } else if (tabId === "tab-developer") {
+        populateStructureSelectors();
+        toggleNewCourseSectionInput();
+        renderPathsTable();
+        renderDevicesUI();
+      }
+    }
+
+    async function loginWithSupabase() {
+      const btn = document.getElementById("loginSubmitBtn");
+      const emailEl = document.getElementById("authEmail");
+      const passwordEl = document.getElementById("authPassword");
+      const email = (emailEl.value || "").trim();
+      const password = passwordEl.value || "";
+      if (!email || !password) {
+        showAlert("loginAlert", "err", "من فضلك أدخل البريد الإلكتروني وكلمة المرور.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+      await runActionWithButton(btn, async () => {
+        const { data, error } = await clientSb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAlert("loginAlert", "err", "فشل تسجيل الدخول: " + error.message);
+          triggerButtonErrorFeedback(btn);
+          passwordEl.focus();
+          return;
+        }
+        currentAuthUser = data.user || null;
+        role = currentAuthUser?.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+        emailEl.value = "";
+        passwordEl.value = "";
+        applyRoleUI();
+        subscribeSettingsRealtime();
+        await refreshAll();
+      }, "جاري الدخول...");
+    }
+
+    async function logoutAuthSession() {
+      unsubscribeSettingsRealtime();
+      await clientSb.auth.signOut();
+      currentAuthUser = null;
+      role = "student";
+      selectedStudentIds.clear();
+      dismissRecoveryPasswordCard();
+      applyRoleUI();
+      await refreshAll();
+    }
+
+    async function createDoctorAuthAccount() {
+      if (role !== "developer" || !currentAuthUser) {
+        showAlert("docAuthAlert", "err", "هذه الصلاحية متاحة لحساب المطور فقط.");
+        return;
+      }
+      const email = document.getElementById("newDocEmail").value.trim();
+      const password = document.getElementById("newDocPassword").value;
+      if (!email || password.length < 6) {
+        showAlert("docAuthAlert", "err", "أدخل إيميل صحيح وكلمة مرور 6 أحرف فأكثر.");
+        return;
+      }
+      const { error } = await authCreatorClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            force_password_change: true
+          }
+        }
+      });
+      if (error) {
+        showAlert("docAuthAlert", "err", error.message);
+        return;
+      }
+      document.getElementById("newDocEmail").value = "";
+      document.getElementById("newDocPassword").value = "";
+      showAlert("docAuthAlert", "ok", `تم إنشاء حساب الدكتور (${email}) مع إتاحة تغيير كلمة المرور عند أول تسجيل دخول.`);
+    }
+
+    function showAlert(id, type, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `alert show ${type}`;
+      el.textContent = msg;
+    }
+
+    function clearAlert(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = "alert";
+      el.textContent = "";
+    }
+
+    function openConfirmModal({
+      title = "تأكيد الإجراء",
+      message = "",
+      confirmText = "تأكيد",
+      confirmClass = "btn-danger",
+      onConfirm
+    }) {
+      pendingConfirmAction = onConfirm;
+      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalText").textContent = message;
+
+      const btn = document.getElementById("confirmModalBtn");
+      btn.className = `btn ${confirmClass}`;
+      btn.textContent = confirmText;
+
+      const modal = document.getElementById("confirmActionModal");
+      modal.style.display = "flex";
+
+      btn.onclick = async () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (typeof fn === "function") await runActionWithButton(btn, fn);
+      };
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmActionModal").style.display = "none";
+    }
+
+    function askDeleteConfirmation(message, onConfirm) {
+      openConfirmModal({
+        title: "تأكيد الحذف",
+        message,
+        confirmText: "تأكيد الحذف",
+        confirmClass: "btn-danger",
+        onConfirm
+      });
+    }
+
+    function showUndoBar(label, restoreFn) {
+      lastDeletedRecord = { label, restoreFn };
+      document.getElementById("undoText").textContent = `تم الحذف: ${label}`;
+      document.getElementById("undoBar").style.display = "flex";
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => hideUndoBar(), 15000);
+    }
+
+    function hideUndoBar() {
+      clearTimeout(undoTimer);
+      lastDeletedRecord = null;
+      document.getElementById("undoBar").style.display = "none";
+    }
+
+    async function undoLastDelete() {
+      if (!lastDeletedRecord || typeof lastDeletedRecord.restoreFn !== "function") return;
+      const fn = lastDeletedRecord.restoreFn;
+      hideUndoBar();
+      await fn();
+    }
+
+    function getActiveCourse() {
+      return courses.find(c => c.id === selCourseId) || courses[0] || null;
+    }
+
+    function getAllAvailableSections(c) {
+      const set = new Set(["A1", "A2", "A3"]);
+      if (c && Array.isArray(c.sections)) {
+        c.sections.forEach(s => { if (s) set.add(String(s).trim()); });
+      }
+      allStudents.forEach(s => {
+        const sec = getStudentSection(s);
+        if (sec) set.add(sec);
+      });
+      return [...set];
+    }
+
+    function getAllAvailableYears() {
+      const set = new Set(["الفرقة الأولى", "الفرقة الثانية", "الفرقة الثالثة", "الفرقة الرابعة"]);
+      courses.forEach(c => { if (c.year) set.add(c.year); });
+      return [...set];
+    }
+
+    function syncSectionDatalist() {
+      const dl = document.getElementById("sectionsDatalist");
+      if (!dl) return;
+      const secs = getAllAvailableSections(getActiveCourse());
+      dl.innerHTML = secs.map(s => `<option value="${esc(s)}"></option>`).join("");
+    }
+
+    function getKnownSessionsForCurrentTrack() {
+      const c = getActiveCourse();
+      if (!c) return [normalizeSessionName(sessionName)];
+      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
+      const prefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
+      const names = new Set([normalizeSessionName(sessionName), "Session 1"]);
+
+      allLogs.forEach(l => {
+        const tag = String(l.session_tag || l.section || "").trim();
+        if (tag.startsWith(prefix)) {
+          names.add(extractSessionLabelFromTag(tag));
+        }
+      });
+
+      openSessions.forEach(k => {
+        const strKey = String(k);
+        const expectedPrefix = selKind === "Section"
+          ? `${c.id}__Section__${selSection}__${selDevice}__`
+          : `${c.id}__Lecture__${selDevice}__`;
+        if (strKey.startsWith(expectedPrefix)) {
+          const sName = strKey.slice(expectedPrefix.length).trim();
+          if (sName) names.add(sName);
+        }
+      });
+
+      return [...names];
+    }
+
+    function syncSavedSessionsDropdown() {
+      const sel = document.getElementById("selSavedSession");
+      if (!sel) return;
+      const list = getKnownSessionsForCurrentTrack();
+      const current = normalizeSessionName(sessionName);
+      sel.innerHTML = list.map(name => {
+        const isOpen = openSessions.includes(buildSessionKeyWithName(name));
+        const suffix = isOpen
+          ? (lang === "ar" ? " (مفتوحة)" : " (Open)")
+          : (lang === "ar" ? " (مغلقة - تحتاج فتح)" : " (Closed)");
+        return `<option value="${esc(name)}">${esc(name)}${suffix}</option>`;
+      }).join("");
+      sel.value = list.includes(current) ? current : list[0];
+    }
+
+    function onSelectSavedSession() {
+      const sel = document.getElementById("selSavedSession");
+      if (!sel || !sel.value) return;
+      sessionName = normalizeSessionName(sel.value);
+      const inp = document.getElementById("selSessionName");
+      if (inp) inp.value = sessionName;
+      saveState();
+      syncSavedSessionsDropdown();
+      updateContextBanner();
+      renderCurrentPathView();
+      showAlert("sessionAlert", "warn", `تم تحديد الجلسة (${sessionName}) وهي مغلقة لحين تأكيد فتحها يدوياً.`);
+    }
+
+    function renderSelectors() {
+      const selDept = document.getElementById("selDept");
+      const selYear = document.getElementById("selYear");
+      const selCourse = document.getElementById("selCourse");
+      const selKindEl = document.getElementById("selKind");
+      const selSectionEl = document.getElementById("selSectionName");
+      const selDeviceEl = document.getElementById("selDevice");
+      const selSessionNameEl = document.getElementById("selSessionName");
+
+      if (!courses.length) return;
+
+      let activeCourse = getActiveCourse();
+      selCourseId = activeCourse.id;
+
+      const depts = [...new Set(courses.map(c => c.dept))];
+      selDept.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      selDept.value = activeCourse.dept;
+
+      const years = [...new Set(courses.filter(c => c.dept === selDept.value).map(c => c.year))];
+      selYear.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
+      selYear.value = years.includes(activeCourse.year) ? activeCourse.year : years[0];
+
+      const filteredCourses = courses.filter(c => c.dept === selDept.value && c.year === selYear.value);
+      selCourse.innerHTML = filteredCourses.map(c => `<option value="${c.id}">${esc(c.course)}</option>`).join("");
+      selCourse.value = filteredCourses.some(c => c.id === selCourseId) ? selCourseId : filteredCourses[0].id;
+      selCourseId = selCourse.value;
+      activeCourse = getActiveCourse();
+
+      selKindEl.value = selKind === "Section" ? "Section" : "Lecture";
+      const isSection = selKindEl.value === "Section";
+      document.getElementById("sectionBox").style.display = isSection ? "" : "none";
+
+      const secList = activeCourse.sections && activeCourse.sections.length ? activeCourse.sections : ["A1", "A2", "A3"];
+      selSectionEl.innerHTML = secList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      selSection = secList.includes(selSection) ? selSection : secList[0];
+      selSectionEl.value = selSection;
+
+      if (!devices.includes(selDevice)) selDevice = devices[0] || "Device 1";
+      selDeviceEl.innerHTML = devices.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      selDeviceEl.value = selDevice;
+
+      sessionName = normalizeSessionName(sessionName);
+      if (selSessionNameEl && document.activeElement !== selSessionNameEl) {
+        selSessionNameEl.value = sessionName;
+      }
+
+      syncSavedSessionsDropdown();
+      syncBulkControls(activeCourse);
+      syncSectionDatalist();
+      saveState();
+      updateContextBanner();
+    }
+
+    function syncBulkControls(c) {
+      const bulkYearSel = document.getElementById("bulkYearSelect");
+      const bulkSecSel = document.getElementById("bulkSectionSelect");
+      const bulkCourseSel = document.getElementById("bulkTargetCourseSelect");
+
+      if (bulkYearSel) {
+        const years = getAllAvailableYears();
+        bulkYearSel.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
+        if (c?.year && years.includes(c.year)) bulkYearSel.value = c.year;
+      }
+      if (bulkSecSel) {
+        const secs = getAllAvailableSections(c);
+        bulkSecSel.innerHTML = secs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+        if (selSection && secs.includes(selSection)) bulkSecSel.value = selSection;
+      }
+      if (bulkCourseSel) {
+        const otherCourses = courses.filter(item => item.id !== c?.id);
+        const listToShow = otherCourses.length ? otherCourses : courses;
+        bulkCourseSel.innerHTML = listToShow.map(item =>
+          `<option value="${esc(item.id)}">${esc(item.course)} (${esc(item.year)} - ${esc(item.dept)})</option>`
+        ).join("");
+      }
+    }
+
+    function onDeptChange() {
+      const dept = document.getElementById("selDept").value;
+      const first = courses.find(c => c.dept === dept);
+      if (first) selCourseId = first.id;
+      selectedStudentIds.clear();
+      clearAlert("bulkAlert");
+      renderSelectors();
+      renderCurrentPathView();
+    }
+
+    function onYearChange() {
+      const dept = document.getElementById("selDept").value;
+      const year = document.getElementById("selYear").value;
+      const first = courses.find(c => c.dept === dept && c.year === year);
+      if (first) selCourseId = first.id;
+      selectedStudentIds.clear();
+      clearAlert("bulkAlert");
+      renderSelectors();
+      renderCurrentPathView();
+    }
+
+    function onCourseChange() {
+      selCourseId = document.getElementById("selCourse").value;
+      selectedStudentIds.clear();
+      clearAlert("bulkAlert");
+      renderSelectors();
+      renderCurrentPathView();
+    }
+
+    function onKindChange() {
+      selKind = document.getElementById("selKind").value;
+      saveState();
+      renderSelectors();
+      renderCurrentPathView();
+    }
+
+    function onSessionSetupChange() {
+      selSection = document.getElementById("selSectionName").value;
+      selDevice = document.getElementById("selDevice").value;
+      saveState();
+      syncSavedSessionsDropdown();
+      updateContextBanner();
+      renderCurrentPathView();
+    }
+
+    function onSessionNameInputChange() {
+      const inp = document.getElementById("selSessionName");
+      sessionName = normalizeSessionName(inp ? inp.value : sessionName);
+      if (inp) inp.value = sessionName;
+      saveState();
+      syncSavedSessionsDropdown();
+      updateContextBanner();
+      renderCurrentPathView();
+    }
+
+    function requestStartNextSession() {
+      const current = normalizeSessionName(sessionName);
+      const match = current.match(/^(.*?)(\d+)$/);
+      let nextName = "Session 2";
+      if (match) {
+        const prefix = (match[1] || "Session ").trim();
+        const nextNum = parseInt(match[2], 10) + 1;
+        nextName = `${prefix} ${nextNum}`;
+      } else {
+        nextName = `${current} - 2`;
+      }
+
+      openConfirmModal({
+        title: "تأكيد بدء جلسة جديدة",
+        message: `سيتم إنشاء الجلسة (${nextName}) في وضع (مغلقة) لحماية التسجيل. لن تبدأ تسجيل الحضور إلا بعد الضغط على (فتح / استكمال الجلسة).`,
+        confirmText: "تأكيد بدء الجلسة",
+        confirmClass: "btn-primary",
+        onConfirm: () => {
+          sessionName = nextName;
+          const inp = document.getElementById("selSessionName");
+          if (inp) inp.value = sessionName;
+          saveState();
+          syncSavedSessionsDropdown();
+          updateContextBanner();
+          renderCurrentPathView();
+          showAlert("sessionAlert", "warn", `تم تجهيز الجلسة (${sessionName}) وهي مغلقة حالياً. اضغط (فتح / استكمال الجلسة) عند جاهزية البدء.`);
+        }
+      });
+    }
+
+    function requestOpenSession() {
+      const sName = normalizeSessionName(sessionName);
+      const c = getActiveCourse();
+      openConfirmModal({
+        title: "تأكيد فتح الجلسة لتسجيل الحضور",
+        message: `هل تريد فتح الجلسة (${sName}) للمادة (${c?.course || ""}) على الجهاز (${selDevice})؟`,
+        confirmText: "تأكيد فتح الجلسة",
+        confirmClass: "btn-success",
+        onConfirm: () => {
+          toggleSessionOpen(true);
+        }
+      });
+    }
+
+    function buildSessionKeyWithName(targetName) {
+      const c = getActiveCourse();
+      if (!c) return "default";
+      const sName = normalizeSessionName(targetName);
+      return selKind === "Section"
+        ? `${c.id}__Section__${selSection}__${selDevice}__${sName}`
+        : `${c.id}__Lecture__${selDevice}__${sName}`;
+    }
+
+    function getSessionKey() {
+      return buildSessionKeyWithName(sessionName);
+    }
+
+    function parseStudentMeta(st) {
+      const raw = String(st.section || "").trim();
+      let dept = "";
+      let year = "";
+      let course = "";
+      let secFromTag = "";
+
+      if (raw.includes(" | ")) {
+        const parts = raw.split(" | ");
+        dept = (parts[0] || "").trim();
+        year = (parts[1] || "").trim();
+        const tail = (parts[2] || "").trim();
+        if (tail.includes(" ::Sec:")) {
+          const [cPart, sPart] = tail.split(" ::Sec:");
+          course = (cPart || "").trim();
+          secFromTag = (sPart || "").trim();
+        } else {
+          course = tail;
+        }
+      } else if (raw.includes(" ::Sec:")) {
+        const [cPart, sPart] = raw.split(" ::Sec:");
+        course = (cPart || "").trim();
+        secFromTag = (sPart || "").trim();
+      } else {
+        course = raw;
+      }
+
+      const mappedSec = (studentSectionsMap[st.id] || "").trim();
+      const section = mappedSec || secFromTag || "";
+      return { dept, year, course, section };
+    }
+
+    function getStudentSection(st) {
+      return parseStudentMeta(st).section;
+    }
+
+    function buildStoredStudentScope(dept, year, courseName, section) {
+      const cleanCourse = String(courseName || "").trim();
+      const cleanSec = String(section || "").trim();
+      const tail = cleanSec ? `${cleanCourse} ::Sec:${cleanSec}` : cleanCourse;
+      return `${dept} | ${year} | ${tail}`;
+    }
+
+    function getSessionScopeTag(c) {
+      if (!c) return "General";
+      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
+      const sName = normalizeSessionName(sessionName);
+      return `${c.dept} | ${c.year} | ${c.course} - ${part} [${selDevice}] (${sName})`;
+    }
+
+    function extractSessionLabelFromTag(tag) {
+      const clean = String(tag || "").trim();
+      const match = clean.match(/\(([^()]+)\)\s*$/);
+      return match ? match[1].trim() : normalizeSessionName(sessionName);
+    }
+
+    function isLogInTrackAcrossSessions(log, c) {
+      if (!c) return false;
+      const tag = String(log.session_tag || log.section || "").trim();
+      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
+      const expectedPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
+      return tag.startsWith(expectedPrefix);
+    }
+
+    function computeStudentTrackAttendanceCount(student, c) {
+      if (!c || !student) return 0;
+      const stUid = String(student.card_uid || student.rfid_uid || "").trim().toUpperCase();
+      const trackLogs = allLogs.filter(l => {
+        if (!isLogInTrackAcrossSessions(l, c)) return false;
+        if (student.id != null && String(l.student_id) === String(student.id)) return true;
+        const logUid = String(l.rfid_uid || "").trim().toUpperCase();
+        return Boolean(stUid && logUid && logUid === stUid);
+      });
+
+      const distinctSessions = new Set();
+      trackLogs.forEach(l => {
+        const tag = String(l.session_tag || l.section || "").trim();
+        distinctSessions.add(tag || String(l.id));
+      });
+      return distinctSessions.size;
+    }
+
+    function updateContextBanner() {
+      const c = getActiveCourse();
+      if (!c) return;
+      const sessionPart = selKind === "Section"
+        ? `${lang === "ar" ? "سكشن" : "Section"}: ${selSection}`
+        : (lang === "ar" ? "محاضرة" : "Lecture");
+
+      document.getElementById("contextText").textContent =
+        `${c.dept}  ←  ${c.year}  ←  ${c.course}  ←  ${sessionPart}`;
+      const sBadge = document.getElementById("sessionNameBadge");
+      if (sBadge) sBadge.textContent = normalizeSessionName(sessionName);
+      document.getElementById("deviceBadge").textContent = selDevice;
+
+      const isOpen = isSessionCurrentlyOpen();
+      const badge = document.getElementById("sessionLockBadge");
+      badge.textContent = isOpen
+        ? (lang === "ar" ? "الجلسة مفتوحة" : "Session Open")
+        : (lang === "ar" ? "الجلسة مغلقة" : "Session Closed");
+      badge.style.background = isOpen ? "var(--success-bg)" : "var(--danger-bg)";
+      badge.style.color = isOpen ? "#6ee7b7" : "#fca5a5";
+    }
+
+    function compareStudentsByCodeAsc(a, b) {
+      const codeA = String(a.student_code || a.code || "").trim();
+      const codeB = String(b.student_code || b.code || "").trim();
+      const numA = Number(codeA);
+      const numB = Number(codeB);
+      const bothNumeric = codeA !== "" && codeB !== "" && !Number.isNaN(numA) && !Number.isNaN(numB);
+      if (bothNumeric && numA !== numB) return numA - numB;
+      if (codeA !== codeB) {
+        if (!codeA) return 1;
+        if (!codeB) return -1;
+        return codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: "base" });
+      }
+      return String(a.full_name || a.name || "").localeCompare(String(b.full_name || b.name || ""), lang === "ar" ? "ar" : "en");
+    }
+
+    async function refreshAll() {
+      if (currentAuthUser) {
+        await syncSettingsFromCloud();
+        renderSelectors();
+      }
+      await Promise.all([fetchStudents(), fetchLogs()]);
+      syncSavedSessionsDropdown();
+      renderCurrentPathView();
+    }
+
+    async function fetchStudents() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      if (!isStaffOrDev) {
+        const { data, error } = await clientSb.rpc("get_public_roster_counts");
+        if (error) { setDbStatus(false); return; }
+        setDbStatus(true);
+        allStudents = Array.isArray(data) ? data : [];
+        return;
+      }
+      const { data, error } = await clientSb.from("students").select("*").order("created_at", { ascending: false });
+      if (error) { setDbStatus(false); return; }
+      setDbStatus(true);
+      allStudents = (data || []).map(s => ({ ...s, rfid_uid: s.card_uid || "" }));
+    }
+
+    async function fetchLogs() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      let rows = [];
+      if (!isStaffOrDev) {
+        const { data, error } = await clientSb.rpc("get_public_attendance_logs");
+        if (error) { setDbStatus(false); return; }
+        rows = Array.isArray(data) ? data : [];
+      } else {
+        const { data, error } = await clientSb
+          .from("attendance_logs")
+          .select("*")
+          .order("scanned_at", { ascending: false })
+          .limit(600);
+        if (error) { setDbStatus(false); return; }
+        rows = Array.isArray(data) ? data : [];
+      }
+      setDbStatus(true);
+      allLogs = rows.map(l => {
+        const st = allStudents.find(s => String(s.id) === String(l.student_id));
+        const mappedKey = l.session_tag || logSessionsMap[l.id] || "";
+        return {
+          ...l,
+          created_at: l.scanned_at,
+          rfid_uid: isStaffOrDev ? (st?.card_uid || st?.rfid_uid || "") : "",
+          session_tag: mappedKey,
+          section: mappedKey
+        };
+      });
+    }
+
+    function setDbStatus(ok) {
+      const pill = document.getElementById("dbStatus");
+      const dot = pill.querySelector(".dot");
+      const txt = document.getElementById("dbStatusText");
+      txt.textContent = ok ? t("connected") : t("dbWarn");
+      pill.style.background = ok ? "var(--success-bg)" : "var(--warning-bg)";
+      pill.style.color = ok ? "#6ee7b7" : "#fcd34d";
+      dot.style.background = ok ? "var(--success)" : "var(--warning)";
+    }
+
+    function isStudentInCourseScope(st, c) {
+      if (!c) return false;
+      const meta = parseStudentMeta(st);
+      const matchesPrimary =
+        (meta.dept && meta.year && meta.course) &&
+        (meta.course === "AllCourses"
+          ? (meta.dept === c.dept && meta.year === c.year)
+          : (
+              meta.dept === c.dept &&
+              meta.year === c.year &&
+              meta.course.toLowerCase() === String(c.course).toLowerCase()
+            ));
+
+      if (matchesPrimary) return true;
+
+      const extraCourses = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
+      return extraCourses.some(item =>
+        item &&
+        item.dept === c.dept &&
+        item.year === c.year &&
+        String(item.course || "").toLowerCase() === String(c.course).toLowerCase()
+      );
+    }
+
+    function getActiveSessionStudents(c) {
+      const courseStudents = allStudents
+        .filter(s => isStudentInCourseScope(s, c))
+        .slice()
+        .sort(compareStudentsByCodeAsc);
+
+      if (selKind === "Section") {
+        const targetSec = String(selSection || "").trim().toLowerCase();
+        return courseStudents.filter(s => getStudentSection(s).trim().toLowerCase() === targetSec);
+      }
+      return courseStudents;
+    }
+
+    function isLogInCurrentSession(log, c) {
+      if (!c) return false;
+      const tag = String(log.session_tag || log.section || "").trim();
+      const exactSession = getSessionScopeTag(c).trim();
+      return tag === exactSession;
+    }
+
+    function deduplicateSessionLogsOnce(sessionLogs) {
+      const seen = new Set();
+      const unique = [];
+      for (const l of sessionLogs) {
+        const uid = String(l.rfid_uid || "").trim().toUpperCase();
+        const key = l.student_id != null ? `ID:${l.student_id}` : `UID:${uid}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(l);
+      }
+      return unique;
+    }
+
+    function renderCurrentPathView() {
+      const c = getActiveCourse();
+      const courseStudents = allStudents
+        .filter(s => isStudentInCourseScope(s, c))
+        .slice()
+        .sort(compareStudentsByCodeAsc);
+
+      const sessionStudents = getActiveSessionStudents(c);
+      const rawSessionLogs = allLogs.filter(l => isLogInCurrentSession(l, c));
+      const sessionLogs = deduplicateSessionLogsOnce(rawSessionLogs);
+
+      const todayStr = new Date().toLocaleDateString("en-CA");
+      const todayLogs = sessionLogs.filter(l => l.created_at && new Date(l.created_at).toLocaleDateString("en-CA") === todayStr);
+      const denominator = sessionStudents.length || courseStudents.length;
+      const rate = denominator ? Math.min(100, Math.round((sessionLogs.length / denominator) * 100)) : 0;
+
+      document.getElementById("statStudents").textContent = courseStudents.length;
+      document.getElementById("statLogs").textContent = sessionLogs.length;
+      document.getElementById("statToday").textContent = todayLogs.length;
+      document.getElementById("statRate").textContent = `${rate}%`;
+
+      renderRosterTable(sessionStudents, sessionLogs, c);
+      renderAttendanceTable(sessionLogs, courseStudents);
+      if (role === "developer" && currentAuthUser) renderPathsTable();
+    }
+
+    function renderRosterTable(visibleStudents, sessionLogs, activeCourse) {
+      const tbody = document.getElementById("rosterBody");
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      const q = (document.getElementById("rosterSearch")?.value || "").trim().toLowerCase();
+
+      const attendedKeys = new Set();
+      (sessionLogs || []).forEach(l => {
+        if (l.student_id != null) attendedKeys.add(`ID:${l.student_id}`);
+        const uid = String(l.rfid_uid || "").trim().toUpperCase();
+        if (uid) attendedKeys.add(`UID:${uid}`);
+      });
+
+      const list = (visibleStudents || []).filter(s => {
+        if (!q) return true;
+        const name = String(s.full_name || s.name || "").toLowerCase();
+        const code = String(s.student_code || s.code || "").toLowerCase();
+        const sec = String(getStudentSection(s) || "").toLowerCase();
+        const uid = String(s.card_uid || s.rfid_uid || "").toLowerCase();
+        return name.includes(q) || code.includes(q) || sec.includes(q) || (isStaffOrDev && uid.includes(q));
+      });
+
+      updateBulkBarUI(list);
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="${isStaffOrDev ? 9 : 6}">${t("noStudents")}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((s, i) => {
+        const sec = getStudentSection(s);
+        const checked = selectedStudentIds.has(String(s.id)) ? "checked" : "";
+        const stUid = String(s.card_uid || s.rfid_uid || "").trim().toUpperCase();
+        const isAttendedInSession =
+          (s.id != null && attendedKeys.has(`ID:${s.id}`)) ||
+          (stUid && attendedKeys.has(`UID:${stUid}`));
+
+        const totalTrackCount = computeStudentTrackAttendanceCount(s, activeCourse);
+        const totalBadge = `<span class="tag">${totalTrackCount} ${lang === "ar" ? "مرة" : "times"}</span>`;
+
+        const statusBadge = isAttendedInSession
+          ? `<span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${lang === "ar" ? "حاضر (1/1)" : "Present (1/1)"}</span>`
+          : `<span class="tag" style="background:rgba(148,163,184,0.14);color:#cbd5e1;">${lang === "ar" ? "لم يسجل بعد" : "Not Recorded"}</span>`;
+
+        return `
+          <tr>
+            ${isStaffOrDev ? `<td><input type="checkbox" class="roster-row-cb" ${checked} onchange="toggleStudentSelection('${s.id}', this.checked)" /></td>` : ""}
+            <td>${i + 1}</td>
+            <td>
+              <strong>${esc(s.full_name || s.name || "-")}</strong>
+              ${sec ? renderSectionBadge(sec) : ""}
+            </td>
+            <td>${esc(s.student_code || s.code || "-")}</td>
+            <td>${sec ? renderSectionBadge(sec, "margin-inline-start:0;") : "-"}</td>
+            <td>${statusBadge}</td>
+            <td>${totalBadge}</td>
+            ${isStaffOrDev ? `<td><span class="uid-code">${esc(s.card_uid || s.rfid_uid || "-")}</span></td>` : ""}
+            ${isStaffOrDev ? `
+              <td>
+                <button type="button" class="btn btn-ghost btn-sm" ${isAttendedInSession ? "disabled" : ""} onclick="quickMarkPresent('${esc(s.card_uid || s.rfid_uid || "")}')">${lang === "ar" ? "تسجيل حضور" : "Mark Present"}</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="startEditStudent('${s.id}')">${lang === "ar" ? "تعديل" : "Edit"}</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
+              </td>
+            ` : ""}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleStudentSelection(id, isChecked) {
+      const key = String(id);
+      if (isChecked) selectedStudentIds.add(key);
+      else selectedStudentIds.delete(key);
+      clearAlert("bulkAlert");
+      renderCurrentPathView();
+    }
+
+    function toggleSelectAllRoster(isChecked) {
+      const c = getActiveCourse();
+      const list = getActiveSessionStudents(c);
+      if (isChecked) list.forEach(s => selectedStudentIds.add(String(s.id)));
+      else list.forEach(s => selectedStudentIds.delete(String(s.id)));
+      clearAlert("bulkAlert");
+      renderCurrentPathView();
+    }
+
+    function clearRosterSelection() {
+      selectedStudentIds.clear();
+      renderCurrentPathView();
+    }
+
+    function updateBulkBarUI(visibleList) {
+      const bar = document.getElementById("bulkActionsBar");
+      const countText = document.getElementById("selectedCountText");
+      const topCb = document.getElementById("selectAllRosterCb");
+      const hdrCb = document.getElementById("headerSelectAllCb");
+      const count = selectedStudentIds.size;
+      if (countText) countText.textContent = lang === "ar" ? `تم تحديد ${count} طالب` : `${count} selected`;
+      if (bar) bar.classList.toggle("show", count > 0);
+      const allVisibleSelected = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
+      if (topCb) topCb.checked = allVisibleSelected;
+      if (hdrCb) hdrCb.checked = allVisibleSelected;
+    }
+
+    function onBulkActionTypeChange() {
+      const act = document.getElementById("bulkActionType").value;
+      document.getElementById("bulkYearSelect").style.display = act === "year" ? "" : "none";
+      document.getElementById("bulkSectionSelect").style.display = act === "section" ? "" : "none";
+      document.getElementById("bulkCustomSectionInput").style.display = act === "section" ? "" : "none";
+      document.getElementById("bulkTargetCourseSelect").style.display = act === "course" ? "" : "none";
+    }
+
+    async function applyBulkStudentAction() {
+      clearAlert("bulkAlert");
+      const ids = [...selectedStudentIds];
+      if (!ids.length) {
+        showAlert("bulkAlert", "warn", "اختر طالباً واحداً على الأقل أولاً.");
+        return;
+      }
+      const act = document.getElementById("bulkActionType").value;
+      const targetStudents = allStudents.filter(s => ids.includes(String(s.id)));
+      if (!targetStudents.length) return;
+
+      if (act === "year") {
+        const nextYear = document.getElementById("bulkYearSelect").value;
+        for (const st of targetStudents) {
+          const meta = parseStudentMeta(st);
+          const dept = meta.dept || getActiveCourse()?.dept || "هندسة الاتصالات والإلكترونيات";
+          const courseName = meta.course || getActiveCourse()?.course || "";
+          const nextScope = buildStoredStudentScope(dept, nextYear, courseName, meta.section || "");
+          const { error } = await clientSb.from("students").update({ section: nextScope }).eq("id", st.id);
+          if (error) { showAlert("bulkAlert", "err", error.message); return; }
+        }
+        selectedStudentIds.clear();
+        await fetchStudents();
+        renderCurrentPathView();
+        showAlert("bulkAlert", "ok", `تم تحديث السنة الدراسية لـ ${targetStudents.length} طالب إلى (${nextYear}).`);
+      } else if (act === "section") {
+        const customSec = (document.getElementById("bulkCustomSectionInput").value || "").trim();
+        const chosenSec = customSec || document.getElementById("bulkSectionSelect").value;
+        if (!chosenSec) { showAlert("bulkAlert", "err", "حدد أو اكتب اسم السكشن أولاً."); return; }
+
+        for (const st of targetStudents) {
+          const meta = parseStudentMeta(st);
+          const dept = meta.dept || getActiveCourse()?.dept || "هندسة الاتصالات والإلكترونيات";
+          const year = meta.year || getActiveCourse()?.year || "الفرقة الأولى";
+          const courseName = meta.course || getActiveCourse()?.course || "";
+          studentSectionsMap[st.id] = chosenSec;
+          const nextScope = buildStoredStudentScope(dept, year, courseName, chosenSec);
+          const { error } = await clientSb.from("students").update({ section: nextScope }).eq("id", st.id);
+          if (error) { showAlert("bulkAlert", "err", error.message); return; }
+        }
+
+        const c = getActiveCourse();
+        if (c && !c.sections.includes(chosenSec)) c.sections.push(chosenSec);
+        saveState();
+        selectedStudentIds.clear();
+        document.getElementById("bulkCustomSectionInput").value = "";
+        renderSelectors();
+        await fetchStudents();
+        renderCurrentPathView();
+        showAlert("bulkAlert", "ok", `تم تعيين السكشن (${chosenSec}) لـ ${targetStudents.length} طالب.`);
+      } else if (act === "course") {
+        const chosenCourseId = document.getElementById("bulkTargetCourseSelect").value;
+        const targetCourseObj = courses.find(item => item.id === chosenCourseId);
+        if (!targetCourseObj) {
+          showAlert("bulkAlert", "err", "اختر المادة المستهدفة أولاً.");
+          return;
+        }
+
+        let addedCount = 0;
+        let alreadyCount = 0;
+
+        for (const st of targetStudents) {
+          const meta = parseStudentMeta(st);
+          const currentCourses = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
+          const isPrimaryTarget =
+            meta.dept === targetCourseObj.dept &&
+            meta.year === targetCourseObj.year &&
+            String(meta.course || "").toLowerCase() === String(targetCourseObj.course).toLowerCase();
+
+          const alreadyInExtra = currentCourses.some(item =>
+            item &&
+            item.dept === targetCourseObj.dept &&
+            item.year === targetCourseObj.year &&
+            String(item.course || "").toLowerCase() === String(targetCourseObj.course).toLowerCase()
+          );
+
+          if (isPrimaryTarget || alreadyInExtra) {
+            alreadyCount++;
+            continue;
+          }
+
+          currentCourses.push({
+            dept: targetCourseObj.dept,
+            year: targetCourseObj.year,
+            course: targetCourseObj.course
+          });
+          studentCoursesMap[st.id] = currentCourses;
+          addedCount++;
+        }
+
+        saveState();
+        selectedStudentIds.clear();
+        renderCurrentPathView();
+        showAlert(
+          "bulkAlert",
+          "ok",
+          `تمت إضافة ${addedCount} طالب إلى مادة (${targetCourseObj.course}) من غير أي تكرار للكارت${alreadyCount ? ` (${alreadyCount} مسجل مسبقاً في المادة)` : ""}.`
+        );
+      } else if (act === "delete") {
+        askDeleteConfirmation(
+          `هل أنت متأكد من حذف ${targetStudents.length} طالب محدد؟`,
+          async () => {
+            const { error } = await clientSb.from("students").delete().in("id", targetStudents.map(s => s.id));
+            if (error) { showAlert("bulkAlert", "err", error.message); return; }
+            targetStudents.forEach(s => {
+              delete studentSectionsMap[s.id];
+              delete studentCoursesMap[s.id];
+            });
+            saveState();
+            selectedStudentIds.clear();
+            await fetchStudents();
+            renderCurrentPathView();
+            showAlert("bulkAlert", "ok", `تم حذف ${targetStudents.length} طالب.`);
+          }
+        );
+      }
+    }
+
+    function renderAttendanceTable(sessionLogs, courseStudents) {
+      const tbody = document.getElementById("attendanceBody");
+      const q = (document.getElementById("attSearch")?.value || "").trim().toLowerCase();
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+
+      const filtered = sessionLogs.filter(l => {
+        const st = allStudents.find(s => String(s.id) === String(l.student_id)) ||
+                   courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase());
+        const name = st ? (st.full_name || st.name || "") : "";
+        const code = st ? (st.student_code || st.code || "") : "";
+        const uid = st?.card_uid || l.rfid_uid || "";
+        return !q ||
+          (isStaffOrDev && uid.toLowerCase().includes(q)) ||
+          name.toLowerCase().includes(q) ||
+          code.toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="${isStaffOrDev ? 9 : 6}">${t("noLogs")}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((l, i) => {
+        const st = allStudents.find(s => String(s.id) === String(l.student_id)) ||
+                   courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase());
+        const sec = st ? getStudentSection(st) : "";
+        const uid = st?.card_uid || l.rfid_uid || "-";
+        const dt = l.created_at ? new Date(l.created_at).toLocaleString(t("locale")) : "-";
+        const sLabel = extractSessionLabelFromTag(l.session_tag || l.section || "");
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>
+              <strong>${esc(st ? (st.full_name || st.name) : (lang === "ar" ? "غير مسجل" : "Unregistered"))}</strong>
+              ${sec ? renderSectionBadge(sec) : ""}
+            </td>
+            <td>${esc(st?.student_code || st?.code || "-")}</td>
+            ${isStaffOrDev ? `<td><span class="uid-code">${esc(uid)}</span></td>` : ""}
+            ${isStaffOrDev ? `<td><span class="device-tag">${esc(l.device_id || selDevice)}</span></td>` : ""}
+            <td><span class="tag">${esc(sLabel)}</span></td>
+            <td>${dt}</td>
+            <td><span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${lang === "ar" ? "مسجل (1)" : "Recorded (1)"}</span></td>
+            ${isStaffOrDev ? `
+              <td>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAttendanceLog('${l.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
+              </td>
+            ` : ""}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleSessionOpen(open) {
+      const key = getSessionKey();
+      if (open) {
+        if (!openSessions.includes(key)) openSessions.push(key);
+      } else {
+        openSessions = openSessions.filter(k => k !== key);
+      }
+      saveState();
+      syncSavedSessionsDropdown();
+      updateContextBanner();
+      showAlert("sessionAlert", open ? "ok" : "warn", open
+        ? (lang === "ar" ? `تم فتح / استكمال الجلسة (${normalizeSessionName(sessionName)}).` : `Session (${normalizeSessionName(sessionName)}) opened/resumed.`)
+        : (lang === "ar" ? `تم إغلاق الجلسة (${normalizeSessionName(sessionName)}) ولن تفتح تلقائياً.` : `Session (${normalizeSessionName(sessionName)}) closed.`));
+    }
+
+    async function quickMarkPresent(uid) {
+      document.getElementById("attUid").value = uid;
+      await handleRecordAttendance();
+    }
+
+    async function handleRecordAttendance() {
+      const btn = document.getElementById("recordAttBtn");
+      const c = getActiveCourse();
+      if (!c) return;
+
+      onSessionNameInputChange();
+
+      if (!isSessionCurrentlyOpen()) {
+        showAlert("attAlert", "warn", lang === "ar" ? "الجلسة مغلقة حاليًا، اضغط (فتح / استكمال الجلسة) وأكّد الفتح أولًا." : "Session is currently closed.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      const rawInput = document.getElementById("attUid").value.trim().toUpperCase();
+      if (!rawInput) {
+        showAlert("attAlert", "err", lang === "ar" ? "أدخل رقم الكارت أو كود الطالب." : "Enter RFID UID or student code.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      await runActionWithButton(btn, async () => {
+        const matchedAny = allStudents.find(s =>
+          ((s.card_uid || s.rfid_uid) || "").toUpperCase() === rawInput ||
+          ((s.student_code || s.code) || "").toUpperCase() === rawInput
+        );
+
+        if (!matchedAny) {
+          showAlert("attAlert", "err", lang === "ar" ? "رقم الكارت أو الكود غير مسجل في قاعدة بيانات الطلاب." : "Student not found.");
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+
+        if (!isStudentInCourseScope(matchedAny, c)) {
+          showAlert("attAlert", "err", lang === "ar"
+            ? `الطالب (${matchedAny.full_name}) غير تابع لهذا القسم أو الفرقة أو المادة.`
+            : `Student (${matchedAny.full_name}) does not belong to this Department, Year, or Course.`);
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+
+        if (selKind === "Section") {
+          const stSec = getStudentSection(matchedAny).trim().toLowerCase();
+          const targetSec = String(selSection || "").trim().toLowerCase();
+          if (!stSec || stSec !== targetSec) {
+            showAlert("attAlert", "err", lang === "ar"
+              ? `الطالب (${matchedAny.full_name}) سكشنه (${getStudentSection(matchedAny) || "غير محدد"}) ومرفوض في سكشن (${selSection}).`
+              : `Student (${matchedAny.full_name}) is not in section (${selSection}).`);
+            triggerButtonErrorFeedback(btn);
+            return;
+          }
+        }
+
+        const uidToSend = ((matchedAny.card_uid || matchedAny.rfid_uid) || rawInput).toUpperCase();
+
+        const alreadyInSession = allLogs.find(l => {
+          if (!isLogInCurrentSession(l, c)) return false;
+          if (String(l.student_id) === String(matchedAny.id)) return true;
+          const logUid = String(l.rfid_uid || "").trim().toUpperCase();
+          return Boolean(logUid && logUid === uidToSend);
+        });
+
+        if (alreadyInSession) {
+          showAlert("attAlert", "warn", lang === "ar"
+            ? `الطالب (${matchedAny.full_name}) مسجل بالفعل في جلسة (${normalizeSessionName(sessionName)}) (مسموح مرة واحدة فقط بالجلسة).`
+            : `Student (${matchedAny.full_name}) is already recorded in session (${normalizeSessionName(sessionName)}).`);
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+
+        const sessionTagToSend = getSessionScopeTag(c);
+        const { data: rpcRes, error } = await clientSb.rpc("record_rfid_attendance", {
+          p_uid: uidToSend,
+          p_device_id: selDevice,
+          p_session_tag: sessionTagToSend
+        });
+
+        if (error) {
+          showAlert("attAlert", "err", error.message);
+          triggerButtonErrorFeedback(btn);
+          return;
+        }
+
+        const { data: latestLogs } = await clientSb
+          .from("attendance_logs")
+          .select("id")
+          .order("scanned_at", { ascending: false })
+          .limit(1);
+
+        if (latestLogs && latestLogs[0]?.id) {
+          logSessionsMap[latestLogs[0].id] = sessionTagToSend;
+          saveState();
+        }
+
+        document.getElementById("attUid").value = "";
+        await fetchLogs();
+        syncSavedSessionsDropdown();
+        renderCurrentPathView();
+        showAlert("attAlert", "ok", String(rpcRes || uidToSend));
+      });
+    }
+
+    async function deleteAttendanceLog(id) {
+      const log = allLogs.find(l => String(l.id) === String(id));
+      if (!log) return;
+
+      askDeleteConfirmation(
+        `هل أنت متأكد من حذف سجل الحضور (${log.rfid_uid || id})؟`,
+        async () => {
+          allLogs = allLogs.filter(item => String(item.id) !== String(id));
+          const savedScope = logSessionsMap[id] || log.session_tag || log.section || "";
+          delete logSessionsMap[id];
+          saveState();
+          renderCurrentPathView();
+
+          const { error } = await clientSb.from("attendance_logs").delete().eq("id", id);
+          if (error) {
+            await fetchLogs();
+            renderCurrentPathView();
+            showAlert("attAlert", "err", "تعذر الحذف من قاعدة البيانات: " + error.message);
+            return;
+          }
+
+          await fetchLogs();
+          renderCurrentPathView();
+          showAlert("attAlert", "ok", "تم حذف سجل الحضور بنجاح.");
+
+          showUndoBar(`سجل حضور (${log.rfid_uid || id})`, async () => {
+            const { data: inserted } = await clientSb
+              .from("attendance_logs")
+              .insert([{
+                student_id: log.student_id,
+                device_id: log.device_id || selDevice,
+                session_tag: savedScope || null
+              }])
+              .select("id")
+              .single();
+
+            if (inserted?.id && savedScope) {
+              logSessionsMap[inserted.id] = savedScope;
+              saveState();
+            }
+            await fetchLogs();
+            renderCurrentPathView();
+          });
+        }
+      );
+    }
+
+    function startEditStudent(id) {
+      const st = allStudents.find(s => String(s.id) === String(id));
+      if (!st) return;
+      document.getElementById("editStudentId").value = st.id;
+      document.getElementById("stName").value = st.full_name || "";
+      document.getElementById("stCode").value = st.student_code || "";
+      document.getElementById("stUid").value = st.card_uid || st.rfid_uid || "";
+      document.getElementById("stSection").value = getStudentSection(st);
+      document.getElementById("studentFormTitle").textContent = t("editStudentTitle");
+      document.getElementById("cancelEditStudentBtn").style.display = "";
+      switchTab("tab-students", document.querySelector('.tab-btn[data-tab="tab-students"]'));
+    }
+
+    function resetStudentForm() {
+      document.getElementById("editStudentId").value = "";
+      document.getElementById("stName").value = "";
+      document.getElementById("stCode").value = "";
+      document.getElementById("stUid").value = "";
+      document.getElementById("stSection").value = selKind === "Section" ? selSection : "";
+      document.getElementById("studentFormTitle").textContent = t("addStudentTitle");
+      document.getElementById("cancelEditStudentBtn").style.display = "none";
+    }
+
+    async function saveStudent() {
+      const btn = document.getElementById("saveStudentBtn");
+      const c = getActiveCourse();
+      const editId = document.getElementById("editStudentId").value;
+      const full_name = document.getElementById("stName").value.trim();
+      const student_code = document.getElementById("stCode").value.trim() || null;
+      const card_uid = document.getElementById("stUid").value.trim().toUpperCase();
+      const secVal = document.getElementById("stSection").value.trim();
+
+      if (!full_name || !card_uid) {
+        showAlert("stAlert", "err", lang === "ar" ? "اسم الطالب ورقم الكارت مطلوبان." : "Student name and RFID UID are required.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      await runActionWithButton(btn, async () => {
+        const dept = c?.dept || "هندسة الاتصالات والإلكترونيات";
+        const year = c?.year || "الفرقة الأولى";
+        const courseName = c?.course || "";
+
+        if (editId) {
+          const existing = allStudents.find(s => String(s.id) === String(editId));
+          const meta = existing ? parseStudentMeta(existing) : {};
+          const targetDept = meta.dept || dept;
+          const targetYear = meta.year || year;
+          const targetCourse = meta.course || courseName;
+
+          if (secVal) studentSectionsMap[editId] = secVal;
+          else delete studentSectionsMap[editId];
+
+          const nextScope = buildStoredStudentScope(targetDept, targetYear, targetCourse, secVal);
+          const { error } = await clientSb
+            .from("students")
+            .update({ full_name, student_code, card_uid, section: nextScope })
+            .eq("id", editId);
+
+          if (error) { showAlert("stAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
+          if (c && secVal && !c.sections.includes(secVal)) c.sections.push(secVal);
+          saveState();
+          showAlert("stAlert", "ok", lang === "ar" ? "تم تحديث بيانات الطالب." : "Student updated.");
+        } else {
+          const scopeTag = buildStoredStudentScope(dept, year, courseName, secVal);
+          const { data: inserted, error } = await clientSb
+            .from("students")
+            .insert([{ full_name, student_code, card_uid, section: scopeTag }])
+            .select("id")
+            .single();
+
+          if (error) { showAlert("stAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
+          if (inserted?.id && secVal) studentSectionsMap[inserted.id] = secVal;
+          if (c && secVal && !c.sections.includes(secVal)) c.sections.push(secVal);
+          saveState();
+          showAlert("stAlert", "ok", lang === "ar" ? "تمت إضافة الطالب للقسم والفرقة والمادة بنجاح." : "Student added.");
+        }
+
+        resetStudentForm();
+        renderSelectors();
+        await fetchStudents();
+        renderCurrentPathView();
+      });
+    }
+
+    async function saveBulkStudents() {
+      const btn = document.getElementById("bulkImportBtn");
+      const c = getActiveCourse();
+      const rawText = (document.getElementById("bulkImportText").value || "").trim();
+      const defaultSec = (document.getElementById("bulkImportSection").value || "").trim();
+
+      if (!rawText) {
+        showAlert("bulkImportAlert", "err", "أدخل بيانات الطلاب أولاً (الاسم، الكود، رقم الكارت/ID).");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const records = [];
+      for (const line of lines) {
+        const parts = line.split(/[,،|\t;]+/).map(p => p.trim());
+        const name = parts[0] || "";
+        const code = parts[1] || null;
+        const uid = (parts[2] || parts[1] || "").toUpperCase();
+        const rowSec = (parts[3] || defaultSec || "").trim();
+        if (!name || !uid) continue;
+        const dept = c?.dept || "هندسة الاتصالات والإلكترونيات";
+        const year = c?.year || "الفرقة الأولى";
+        const courseName = c?.course || "";
+        records.push({
+          full_name: name,
+          student_code: code,
+          card_uid: uid,
+          section: buildStoredStudentScope(dept, year, courseName, rowSec),
+          _sec: rowSec
+        });
+      }
+
+      if (!records.length) {
+        showAlert("bulkImportAlert", "err", "تأكد من كتابة الاسم ورقم الكارت/ID بشكل صحيح في كل سطر.");
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      await runActionWithButton(btn, async () => {
+        const payload = records.map(({ _sec, ...rest }) => rest);
+        const { data: insertedRows, error } = await clientSb
+          .from("students")
+          .insert(payload)
+          .select("id, card_uid");
+
+        if (error) { showAlert("bulkImportAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
+
+        (insertedRows || []).forEach((row, idx) => {
+          const sec = records[idx]?._sec;
+          if (row?.id && sec) studentSectionsMap[row.id] = sec;
+          if (c && sec && !c.sections.includes(sec)) c.sections.push(sec);
+        });
+
+        saveState();
+        document.getElementById("bulkImportText").value = "";
+        renderSelectors();
+        await fetchStudents();
+        renderCurrentPathView();
+        showAlert("bulkImportAlert", "ok", `تمت إضافة ${records.length} طالب بنجاح.`);
+      });
+    }
+
+    async function deleteStudent(id) {
+      const st = allStudents.find(s => String(s.id) === String(id));
+      if (!st) return;
+      askDeleteConfirmation(
+        `هل أنت متأكد من حذف الطالب "${st.full_name || st.name || "-"}" (كود: ${st.student_code || st.code || "-"})؟`,
+        async () => {
+          const { error } = await clientSb.from("students").delete().eq("id", id);
+          if (error) { alert(error.message); return; }
+          const prevSec = studentSectionsMap[id];
+          const prevCourses = studentCoursesMap[id];
+          delete studentSectionsMap[id];
+          delete studentCoursesMap[id];
+          saveState();
+          selectedStudentIds.delete(String(id));
+          await fetchStudents();
+          renderCurrentPathView();
+          showUndoBar(`الطالب (${st.full_name || st.name || id})`, async () => {
+            const { data: restored } = await clientSb.from("students").insert([{
+              full_name: st.full_name,
+              student_code: st.student_code || null,
+              card_uid: st.card_uid || st.rfid_uid,
+              section: st.section || null
+            }]).select("id").single();
+            if (restored?.id) {
+              if (prevSec) studentSectionsMap[restored.id] = prevSec;
+              if (prevCourses) studentCoursesMap[restored.id] = prevCourses;
+              saveState();
+            }
+            await fetchStudents();
+            renderCurrentPathView();
+          });
+        }
+      );
+    }
+
+    function populateStructureSelectors() {
+      const yearDeptSel = document.getElementById("yearTargetDept");
+      const courseDeptSel = document.getElementById("courseTargetDept");
+      if (!yearDeptSel || !courseDeptSel) return;
+      const depts = [...new Set(courses.map(c => c.dept))];
+      const prevYearDept = yearDeptSel.value;
+      const prevCourseDept = courseDeptSel.value;
+      yearDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      courseDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      if (depts.includes(prevYearDept)) yearDeptSel.value = prevYearDept;
+      if (depts.includes(prevCourseDept)) courseDeptSel.value = prevCourseDept;
+      syncCourseTargetYears();
+    }
+
+    function syncCourseTargetYears() {
+      const courseDeptSel = document.getElementById("courseTargetDept");
+      const courseYearSel = document.getElementById("courseTargetYear");
+      if (!courseDeptSel || !courseYearSel) return;
+      const d = courseDeptSel.value;
+      const years = [...new Set(courses.filter(c => c.dept === d).map(c => c.year))];
+      if (!years.length) years.push("الفرقة الأولى");
+      courseYearSel.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
+    }
+
+    function toggleNewCourseSectionInput() {
+      const tType = document.getElementById("newCourseType")?.value;
+      const wrap = document.getElementById("newCourseSecWrap");
+      if (wrap) wrap.style.display = tType === "Section" ? "" : "none";
+    }
+
+    function addStandaloneDept() {
+      const inp = document.getElementById("onlyDeptName");
+      const dept = inp.value.trim();
+      if (!dept) { showAlert("devStructAlert", "err", "اكتب اسم القسم أولًا."); return; }
+      const exists = courses.some(c => c.dept.toLowerCase() === dept.toLowerCase());
+      if (!exists) {
+        const item = { id: "c_" + Date.now(), dept, year: "الفرقة الأولى", course: "General Course", sections: ["A1", "A2"] };
+        courses.push(item);
+        selCourseId = item.id;
+        saveState();
+      }
+      inp.value = "";
+      renderSelectors();
+      populateStructureSelectors();
+      renderPathsTable();
+      renderCurrentPathView();
+      showAlert("devStructAlert", "ok", `تمت إضافة القسم "${dept}" بنجاح.`);
+    }
+
+    function addStandaloneYear() {
+      const dept = document.getElementById("yearTargetDept").value;
+      const inp = document.getElementById("onlyYearName");
+      const year = inp.value.trim();
+      if (!dept || !year) { showAlert("devStructAlert", "err", "اختر القسم واكتب السنة الدراسية."); return; }
+      const exists = courses.some(c => c.dept === dept && c.year.toLowerCase() === year.toLowerCase());
+      if (!exists) {
+        const item = { id: "c_" + Date.now(), dept, year, course: "General Course", sections: ["A1", "A2"] };
+        courses.push(item);
+        selCourseId = item.id;
+        saveState();
+      }
+      inp.value = "";
+      renderSelectors();
+      populateStructureSelectors();
+      document.getElementById("courseTargetDept").value = dept;
+      syncCourseTargetYears();
+      document.getElementById("courseTargetYear").value = year;
+      renderPathsTable();
+      renderCurrentPathView();
+      showAlert("devStructAlert", "ok", `تمت إضافة "${year}" للقسم "${dept}".`);
+    }
+
+    function addHierarchyItem() {
+      const dept = document.getElementById("courseTargetDept").value.trim();
+      const year = document.getElementById("courseTargetYear").value.trim();
+      const course = document.getElementById("newCourseName").value.trim();
+      const kindType = document.getElementById("newCourseType").value;
+      const secName = (document.getElementById("newSectionName").value || "").trim() || "A1";
+
+      if (!dept || !year || !course) {
+        showAlert("devStructAlert", "err", lang === "ar" ? "اختر القسم والسنة وأدخل اسم المادة." : "Select Department, Year, and enter Course name.");
+        return;
+      }
+
+      let existing = courses.find(c =>
+        c.dept.toLowerCase() === dept.toLowerCase() &&
+        c.year.toLowerCase() === year.toLowerCase() &&
+        c.course.toLowerCase() === course.toLowerCase()
+      );
+
+      if (existing) {
+        if (kindType === "Section" && !existing.sections.includes(secName)) {
+          existing.sections.push(secName);
+          selSection = secName;
+        }
+        selCourseId = existing.id;
+      } else {
+        const newCourse = { id: "c_" + Date.now(), dept, year, course, sections: [secName] };
+        courses.push(newCourse);
+        selCourseId = newCourse.id;
+        if (kindType === "Section") selSection = secName;
+      }
+
+      selKind = kindType;
+      saveState();
+      renderSelectors();
+      populateStructureSelectors();
+      renderPathsTable();
+      renderCurrentPathView();
+      document.getElementById("newCourseName").value = "";
+      document.getElementById("newSectionName").value = "";
+      showAlert("devStructAlert", "ok", lang === "ar"
+        ? `تمت إضافة المادة "${course}" كـ ${kindType === "Section" ? "سكشن" : "محاضرة"}.`
+        : `Course "${course}" added as ${kindType}.`);
+    }
+
+    function addEspDevice() {
+      const devName = document.getElementById("newDeviceName").value.trim();
+      if (!devName) return;
+      if (!devices.includes(devName)) {
+        devices.push(devName);
+        selDevice = devName;
+        saveState();
+        renderSelectors();
+        renderDevicesUI();
+        renderCurrentPathView();
+      }
+      document.getElementById("newDeviceName").value = "";
+      showAlert("devAlert", "ok", lang === "ar" ? `تمت إضافة الجهاز ${devName}.` : `Device ${devName} added.`);
+    }
+
+    function removeEspDevice(devName) {
+      if (devices.length <= 1) {
+        showAlert("devAlert", "warn", lang === "ar" ? "يجب الإبقاء على Device 1 على الأقل." : "At least one device must remain.");
+        return;
+      }
+      const idx = devices.indexOf(devName);
+      askDeleteConfirmation(
+        `هل أنت متأكد من حذف الجهاز "${devName}"؟`,
+        () => {
+          devices = devices.filter(d => d !== devName);
+          if (selDevice === devName) selDevice = devices[0];
+          saveState();
+          renderSelectors();
+          renderDevicesUI();
+          renderCurrentPathView();
+          showUndoBar(`الجهاز (${devName})`, () => {
+            if (!devices.includes(devName)) {
+              devices.splice(Math.min(idx, devices.length), 0, devName);
+              selDevice = devName;
+              saveState();
+              renderSelectors();
+              renderDevicesUI();
+              renderCurrentPathView();
+            }
+          });
+        }
+      );
+    }
+
+    function renderDevicesUI() {
+      const box = document.getElementById("devicesList");
+      if (!box) return;
+      box.innerHTML = devices.map(d => `
+        <span class="device-tag">
+          ${esc(d)}
+          ${devices.length > 1 ? `<button type="button" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:700;margin-inline-start:4px;" onclick="removeEspDevice('${esc(d)}')">×</button>` : ""}
+        </span>
+      `).join("");
+    }
+
+    function renderPathsTable() {
+      const tbody = document.getElementById("pathsBody");
+      tbody.innerHTML = courses.map((c, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(c.dept)}</td>
+          <td>${esc(c.year)}</td>
+          <td><strong>${esc(c.course)}</strong></td>
+          <td>${(c.sections || []).map(s => renderSectionBadge(s, "margin-inline-start:0;margin-inline-end:4px;")).join("")}</td>
+          <td>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="focusCourse('${c.id}')">${lang === "ar" ? "تحديد" : "Select"}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function focusCourse(id) {
+      selCourseId = id;
+      saveState();
+      renderSelectors();
+      renderCurrentPathView();
+      switchTab("tab-attendance", document.querySelector('.tab-btn[data-tab="tab-attendance"]'));
+    }
+
+    function deleteCourse(id) {
+      if (courses.length <= 1) {
+        alert(lang === "ar" ? "يجب الإبقاء على مادة واحدة على الأقل." : "At least one course must remain.");
+        return;
+      }
+      const idx = courses.findIndex(c => c.id === id);
+      const removed = courses[idx];
+      if (!removed) return;
+      askDeleteConfirmation(
+        `هل أنت متأكد من حذف المادة/المسار "${removed.course}" من قسم "${removed.dept}"؟`,
+        () => {
+          courses = courses.filter(c => c.id !== id);
+          if (selCourseId === id) selCourseId = courses[0].id;
+          saveState();
+          renderSelectors();
+          renderPathsTable();
+          renderCurrentPathView();
+          showUndoBar(`المسار (${removed.course})`, () => {
+            courses.splice(Math.min(idx, courses.length), 0, removed);
+            selCourseId = removed.id;
+            saveState();
+            renderSelectors();
+            renderPathsTable();
+            renderCurrentPathView();
+          });
+        }
+      );
+    }
+
+    function saveSupabaseConfig() {
+      const nextUrl = document.getElementById("cfgUrl").value.trim();
+      const nextKey = document.getElementById("cfgKey").value.trim();
+      if (!nextUrl || !nextKey) {
+        showAlert("sbAlert", "err", lang === "ar" ? "يرجى إدخال الرابط والمفتاح معًا." : "Please enter both URL and Key.");
+        return;
+      }
+      try {
+        unsubscribeSettingsRealtime();
+        activeSbUrl = nextUrl;
+        activeSbKey = nextKey;
+        localStorage.setItem(STORAGE_KEYS.sbUrl, activeSbUrl);
+        localStorage.setItem(STORAGE_KEYS.sbKey, activeSbKey);
+        clientSb = supabase.createClient(activeSbUrl, activeSbKey);
+        authCreatorClient = supabase.createClient(activeSbUrl, activeSbKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+        subscribeSettingsRealtime();
+        showAlert("sbAlert", "ok", lang === "ar" ? "تم حفظ إعدادات Supabase وتحديث الاتصال." : "Supabase settings saved and client reconnected.");
+        refreshAll();
+      } catch (err) {
+        showAlert("sbAlert", "err", err.message || "Invalid Supabase config.");
+      }
+    }
+
+    function resetSupabaseConfig() {
+      unsubscribeSettingsRealtime();
+      activeSbUrl = SUPABASE_URL;
+      activeSbKey = SUPABASE_KEY;
+      localStorage.removeItem(STORAGE_KEYS.sbUrl);
+      localStorage.removeItem(STORAGE_KEYS.sbKey);
+      document.getElementById("cfgUrl").value = activeSbUrl;
+      document.getElementById("cfgKey").value = activeSbKey;
+      clientSb = supabase.createClient(activeSbUrl, activeSbKey);
+      authCreatorClient = supabase.createClient(activeSbUrl, activeSbKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      subscribeSettingsRealtime();
+      showAlert("sbAlert", "ok", lang === "ar" ? "تمت استعادة الإعدادات الافتراضية." : "Default Supabase settings restored.");
+      refreshAll();
+    }
+
+    function exportAttendanceExcel() {
+      const c = getActiveCourse();
+      const courseStudents = allStudents.filter(s => isStudentInCourseScope(s, c));
+      const sessionLogs = deduplicateSessionLogsOnce(allLogs.filter(l => isLogInCurrentSession(l, c)));
+
+      if (!sessionLogs.length) {
+        alert(lang === "ar" ? "لا توجد سجلات حضور لتصديرها في هذه الجلسة." : "No logs to export for this session.");
+        return;
+      }
+      if (typeof XLSX === "undefined") {
+        alert(lang === "ar" ? "تعذر تحميل مكتبة Excel، تأكد من الاتصال بالإنترنت." : "Excel library failed to load.");
+        return;
+      }
+
+      const resolveStudent = (l) =>
+        allStudents.find(s => String(s.id) === String(l.student_id)) ||
+        courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase()) ||
+        null;
+
+      const logRows = sessionLogs.map((l, i) => {
+        const st = resolveStudent(l);
+        const dtFormatted = l.created_at ? new Date(l.created_at).toLocaleString(t("locale")) : "-";
+        const totalTrackCount = st ? computeStudentTrackAttendanceCount(st, c) : 1;
+        return {
+          "#": i + 1,
+          "القسم (Department)": c?.dept || "",
+          "الفرقة (Year)": c?.year || "",
+          "المادة (Course)": c?.course || "",
+          "النوع (Mode)": selKind === "Section" ? "سكشن (Section)" : "محاضرة (Lecture)",
+          "السكشن (Section)": selKind === "Section" ? (selSection || "-") : "-",
+          "الجلسة (Session)": normalizeSessionName(sessionName),
+          "الجهاز (Device)": l.device_id || selDevice,
+          "اسم الطالب (Student Name)": st?.full_name || st?.name || "غير مسجل (Unregistered)",
+          "الكود (Student Code)": st?.student_code || st?.code || "-",
+          "سكشن الطالب (Student Section)": st ? (getStudentSection(st) || "-") : "-",
+          "RFID UID": st?.card_uid || l.rfid_uid || "-",
+          "حالة الجلسة": "مسجل (1)",
+          "إجمالي حضور المسار": totalTrackCount,
+          "الوقت والتاريخ (Timestamp)": dtFormatted
+        };
+      });
+
+      const wb = XLSX.utils.book_new();
+      wb.Props = { Title: `GEI Attendance - ${c?.course || "Report"}`, Subject: "Attendance Report", Author: "GEI Smart Attendance" };
+      wb.Workbook = { Views: [{ RTL: true }] };
+      const wsLogs = XLSX.utils.json_to_sheet(logRows);
+      wsLogs["!cols"] = [
+        { wch: 6 }, { wch: 28 }, { wch: 16 }, { wch: 24 }, { wch: 16 },
+        { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 16 },
+        { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 24 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsLogs, "سجل حضور الجلسة");
+
+      const safeCourse = String(c?.course || "attendance").replace(/[^a-zA-Z0-9؀-ۿ_-]+/g, "_");
+      const safeKind = String(selKind || "Session").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const safeSec = selKind === "Section" ? `_${String(selSection || "").replace(/[^a-zA-Z0-9_-]+/g, "_")}` : "";
+      const safeSession = String(normalizeSessionName(sessionName)).replace(/[^a-zA-Z0-9؀-ۿ_-]+/g, "_");
+      const safeDev = String(selDevice || "Device1").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `GEI_${safeCourse}_${safeKind}${safeSec}_${safeSession}_${safeDev}.xlsx`);
+    }
+
+    const SECTION_COLOR_CLASSES = ["sec-a1", "sec-a2", "sec-a3", "sec-a4", "sec-a5", "sec-a6"];
+
+    function getSectionBadgeClass(sec) {
+      const clean = String(sec || "").trim().toUpperCase();
+      if (!clean) return "";
+      const map = { A1: "sec-a1", A2: "sec-a2", A3: "sec-a3", A4: "sec-a4", A5: "sec-a5", A6: "sec-a6" };
+      if (map[clean]) return map[clean];
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) hash = clean.charCodeAt(i) + ((hash << 5) - hash);
+      return SECTION_COLOR_CLASSES[Math.abs(hash) % SECTION_COLOR_CLASSES.length];
+    }
+
+    function renderSectionBadge(sec, extraStyle = "") {
+      const clean = String(sec || "").trim();
+      if (!clean) return "-";
+      const cls = getSectionBadgeClass(clean);
+      const styleAttr = extraStyle ? ` style="${extraStyle}"` : "";
+      return `<span class="sec-badge ${cls}"${styleAttr}>${esc(clean)}</span>`;
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    (async function init() {
+      setupPwaManifestAndWorker(buildAppIconPngDataUrl(192));
+      const { data: { session } } = await clientSb.auth.getSession();
+      if (session?.user) {
+        currentAuthUser = session.user;
+        role = session.user.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+        subscribeSettingsRealtime();
+      } else {
+        currentAuthUser = null;
+        role = "student";
+      }
+      applyRoleUI();
+      clientSb.auth.onAuthStateChange(async (event, sess) => {
+        currentAuthUser = sess?.user || null;
+        role = currentAuthUser
+          ? (currentAuthUser.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff")
+          : "student";
+        applyRoleUI();
+        if (event === "PASSWORD_RECOVERY") {
+          const recCard = document.getElementById("recoveryPasswordCard");
+          if (recCard) recCard.style.display = "";
+        }
+        if (currentAuthUser) subscribeSettingsRealtime();
+        else unsubscribeSettingsRealtime();
+        if (event === "SIGNED_OUT") {
+          selectedStudentIds.clear();
+          dismissRecoveryPasswordCard();
+          await refreshAll();
+        }
+      });
+      applyLanguage();
+      await refreshAll();
+    })();
+  </script>
+</body>
+</html>
