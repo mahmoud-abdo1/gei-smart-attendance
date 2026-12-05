@@ -820,10 +820,11 @@
           </div>
 
           <div class="field">
-            <label for="onlyDeptName">1. إضافة قسم جديد</label>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="onlyDeptName" />
+            <label for="onlyDeptName">1. إضافة قسم جديد أو حذف قسم حالي</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="onlyDeptName" style="flex:1; min-width:160px;" />
               <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneDept)">إضافة قسم</button>
+              <button type="button" class="btn btn-danger" onclick="deleteDepartment(document.getElementById('selDept')?.value)">حذف القسم المحدد</button>
             </div>
           </div>
 
@@ -2680,19 +2681,37 @@
         );
       } else if (act === "delete") {
         askDeleteConfirmation(
-          `هل أنت متأكد من حذف ${targetStudents.length} طالب محدد؟`,
+          `هل أنت متأكد من حذف ${targetStudents.length} طالب محدد نهائياً من قاعدة البيانات؟`,
           async () => {
-            const { error } = await clientSb.from("students").delete().in("id", targetStudents.map(s => s.id));
-            if (error) { showAlert("bulkAlert", "err", error.message); return; }
-            targetStudents.forEach(s => {
-              delete studentSectionsMap[s.id];
-              delete studentCoursesMap[s.id];
+            const targetIds = targetStudents.map(s => s.id);
+            const { data: deletedRows, error } = await clientSb
+              .from("students")
+              .delete()
+              .in("id", targetIds)
+              .select("id");
+
+            if (error) {
+              showAlert("bulkAlert", "err", "تعذر الحذف من قاعدة البيانات: " + error.message);
+              return;
+            }
+
+            const deletedSet = new Set((deletedRows || []).map(r => String(r.id)));
+            if (deletedSet.size === 0) {
+              showAlert("bulkAlert", "warn", "لم يتم حذف أي طالب من قاعدة البيانات.");
+              return;
+            }
+
+            deletedSet.forEach(delId => {
+              delete studentSectionsMap[delId];
+              delete studentCoursesMap[delId];
+              selectedStudentIds.delete(String(delId));
             });
             saveState();
-            selectedStudentIds.clear();
+
             await fetchStudents();
+            await fetchLogs();
             renderCurrentPathView();
-            showAlert("bulkAlert", "ok", `تم حذف ${targetStudents.length} طالب.`);
+            showAlert("bulkAlert", "ok", `تم حذف ${deletedSet.size} طالب فعلياً من قاعدة البيانات.`);
           }
         );
       }
@@ -3070,29 +3089,103 @@
       });
     }
 
+    function getStudentsLinkedToCourse(courseObj) {
+      if (!courseObj) return [];
+      return allStudents.filter(st => {
+        const meta = parseStudentMeta(st);
+        const isPrimary =
+          (meta.dept && meta.year && meta.course) &&
+          (meta.course === "AllCourses"
+            ? (meta.dept === courseObj.dept && meta.year === courseObj.year)
+            : (
+                meta.dept === courseObj.dept &&
+                meta.year === courseObj.year &&
+                meta.course.toLowerCase() === String(courseObj.course).toLowerCase()
+              ));
+
+        const extraCourses = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
+        const isExtra = extraCourses.some(item =>
+          item &&
+          item.dept === courseObj.dept &&
+          item.year === courseObj.year &&
+          String(item.course || "").toLowerCase() === String(courseObj.course).toLowerCase()
+        );
+
+        return isPrimary || isExtra;
+      });
+    }
+
+    function getStudentsLinkedToDept(deptName) {
+      const cleanDept = String(deptName || "").trim();
+      if (!cleanDept) return [];
+      const deptCourses = courses.filter(c => c.dept === cleanDept);
+      const mapById = new Map();
+
+      deptCourses.forEach(c => {
+        getStudentsLinkedToCourse(c).forEach(st => mapById.set(String(st.id), st));
+      });
+
+      allStudents.forEach(st => {
+        const meta = parseStudentMeta(st);
+        if (meta.dept === cleanDept) mapById.set(String(st.id), st);
+      });
+
+      return [...mapById.values()];
+    }
+
     async function deleteStudent(id) {
       const st = allStudents.find(s => String(s.id) === String(id));
       if (!st) return;
+
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف الطالب "${st.full_name || st.name || "-"}" (كود: ${st.student_code || st.code || "-"})؟`,
+        `هل أنت متأكد من حذف الطالب "${st.full_name || st.name || "-"}" (كود: ${st.student_code || st.code || "-"}) نهائياً من قاعدة البيانات؟`,
         async () => {
-          const { error } = await clientSb.from("students").delete().eq("id", id);
-          if (error) { alert(error.message); return; }
+          const { data: deletedRows, error } = await clientSb
+            .from("students")
+            .delete()
+            .eq("id", id)
+            .select("id");
+
+          if (error) {
+            alert("تعذر حذف الطالب من قاعدة البيانات: " + error.message);
+            return;
+          }
+
+          if (!deletedRows || deletedRows.length === 0) {
+            alert("لم يتم حذف أي صف من قاعدة البيانات.");
+            await fetchStudents();
+            renderCurrentPathView();
+            return;
+          }
+
           const prevSec = studentSectionsMap[id];
           const prevCourses = studentCoursesMap[id];
           delete studentSectionsMap[id];
           delete studentCoursesMap[id];
           saveState();
           selectedStudentIds.delete(String(id));
+
           await fetchStudents();
+          await fetchLogs();
           renderCurrentPathView();
+
           showUndoBar(`الطالب (${st.full_name || st.name || id})`, async () => {
-            const { data: restored } = await clientSb.from("students").insert([{
-              full_name: st.full_name,
-              student_code: st.student_code || null,
-              card_uid: st.card_uid || st.rfid_uid,
-              section: st.section || null
-            }]).select("id").single();
+            const { data: restored, error: restoreErr } = await clientSb
+              .from("students")
+              .insert([{
+                full_name: st.full_name,
+                student_code: st.student_code || null,
+                card_uid: st.card_uid || st.rfid_uid,
+                section: st.section || null
+              }])
+              .select("id")
+              .single();
+
+            if (restoreErr) {
+              alert("تعذر استرجاع الطالب: " + restoreErr.message);
+              return;
+            }
+
             if (restored?.id) {
               if (prevSec) studentSectionsMap[restored.id] = prevSec;
               if (prevCourses) studentCoursesMap[restored.id] = prevCourses;
@@ -3309,23 +3402,130 @@
       const idx = courses.findIndex(c => c.id === id);
       const removed = courses[idx];
       if (!removed) return;
+
+      const linkedStudents = getStudentsLinkedToCourse(removed);
+      const studentNotice = linkedStudents.length
+        ? `\nسيتم أيضاً حذف ${linkedStudents.length} طالب مرتبطين بهذه المادة نهائياً من قاعدة البيانات.`
+        : "\nلا يوجد طلاب مرتبطون بهذه المادة.";
+
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف المادة/المسار "${removed.course}" من قسم "${removed.dept}"؟`,
-        () => {
+        `هل أنت متأكد من حذف المادة/المسار "${removed.course}" من قسم "${removed.dept}"؟${studentNotice}`,
+        async () => {
+          const idsToDelete = linkedStudents.map(s => s.id);
+          if (idsToDelete.length > 0) {
+            const { data: deletedStudents, error: delErr } = await clientSb
+              .from("students")
+              .delete()
+              .in("id", idsToDelete)
+              .select("id");
+
+            if (delErr) {
+              alert("تعذر حذف طلاب المادة من قاعدة البيانات: " + delErr.message);
+              return;
+            }
+
+            const deletedIdsSet = new Set((deletedStudents || []).map(r => String(r.id)));
+            deletedIdsSet.forEach(delId => {
+              delete studentSectionsMap[delId];
+              delete studentCoursesMap[delId];
+              selectedStudentIds.delete(String(delId));
+            });
+          }
+
           courses = courses.filter(c => c.id !== id);
           if (selCourseId === id) selCourseId = courses[0].id;
           saveState();
+
           renderSelectors();
           renderPathsTable();
+          await fetchStudents();
+          await fetchLogs();
           renderCurrentPathView();
-          showUndoBar(`المسار (${removed.course})`, () => {
+
+          showUndoBar(`المسار (${removed.course}) وطلابها (${linkedStudents.length})`, async () => {
+            if (linkedStudents.length > 0) {
+              const restorePayload = linkedStudents.map(st => ({
+                full_name: st.full_name,
+                student_code: st.student_code || null,
+                card_uid: st.card_uid || st.rfid_uid,
+                section: st.section || null
+              }));
+              const { data: restoredStudents } = await clientSb
+                .from("students")
+                .insert(restorePayload)
+                .select("id, card_uid");
+
+              (restoredStudents || []).forEach((row, i) => {
+                const orig = linkedStudents[i];
+                if (row?.id && orig) {
+                  if (studentSectionsMap[orig.id]) studentSectionsMap[row.id] = studentSectionsMap[orig.id];
+                  if (studentCoursesMap[orig.id]) studentCoursesMap[row.id] = studentCoursesMap[orig.id];
+                }
+              });
+            }
+
             courses.splice(Math.min(idx, courses.length), 0, removed);
             selCourseId = removed.id;
             saveState();
             renderSelectors();
             renderPathsTable();
+            await fetchStudents();
+            await fetchLogs();
             renderCurrentPathView();
           });
+        }
+      );
+    }
+
+    function deleteDepartment(deptName) {
+      const cleanDept = String(deptName || "").trim();
+      const remainingCourses = courses.filter(c => c.dept !== cleanDept);
+      if (!remainingCourses.length) {
+        alert("يجب الإبقاء على قسم ومادة واحدة على الأقل.");
+        return;
+      }
+
+      const removedCourses = courses.filter(c => c.dept === cleanDept);
+      if (!removedCourses.length) return;
+
+      const linkedStudents = getStudentsLinkedToDept(cleanDept);
+      const studentNotice = linkedStudents.length
+        ? `\nسيتم أيضاً حذف ${linkedStudents.length} طالب تابعين لهذا القسم نهائياً من قاعدة البيانات.`
+        : "\nلا يوجد طلاب تابعون لهذا القسم.";
+
+      askDeleteConfirmation(
+        `هل أنت متأكد من حذف القسم "${cleanDept}" وجميع مواده (${removedCourses.length})؟${studentNotice}`,
+        async () => {
+          const idsToDelete = linkedStudents.map(s => s.id);
+          if (idsToDelete.length > 0) {
+            const { error: delErr } = await clientSb
+              .from("students")
+              .delete()
+              .in("id", idsToDelete)
+              .select("id");
+
+            if (delErr) {
+              alert("تعذر حذف طلاب القسم من قاعدة البيانات: " + delErr.message);
+              return;
+            }
+
+            idsToDelete.forEach(delId => {
+              delete studentSectionsMap[delId];
+              delete studentCoursesMap[delId];
+              selectedStudentIds.delete(String(delId));
+            });
+          }
+
+          courses = remainingCourses;
+          if (!courses.some(c => c.id === selCourseId)) selCourseId = courses[0].id;
+          saveState();
+
+          renderSelectors();
+          populateStructureSelectors();
+          renderPathsTable();
+          await fetchStudents();
+          await fetchLogs();
+          renderCurrentPathView();
         }
       );
     }
