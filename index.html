@@ -262,7 +262,22 @@
       gap: 8px;
     }
 
-    body.student-mode .context-banner { display: none !important; }
+    .other-devices-bar {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    body.student-mode .context-banner,
+    body.student-mode .other-devices-bar { display: none !important; }
     .badges-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .stats {
@@ -588,6 +603,8 @@
           <span id="sessionLockBadge" class="tag">Closed</span>
         </div>
       </div>
+
+      <div class="other-devices-bar staff-only" id="otherDevicesSummary" style="display:none;"></div>
     </section>
 
     <section class="stats staff-only" id="statsSection">
@@ -634,7 +651,7 @@
             <h3 data-i18n="sessionControlTitle">التحكم الآمن في الجلسة الحالية</h3>
           </div>
           <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
-            الجلسة لا تُفتح تلقائياً؛ أي فتح لجلسة أو بدء جلسة جديدة يتطلب تأكيداً صريحاً لحماية الحضور.
+            الجلسة لا تُفتح تلقائياً؛ أي فتح لجلسة أو بدء جلسة جديدة يتطلب تأكيداً صريحاً لحماية الحضور، وكل جهاز ESP مستقل عن الأجهزة الأخرى.
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" id="newSessionBtn" onclick="requestStartNextSession()" data-i18n="newSessionBtn">بدء جلسة جديدة</button>
@@ -951,6 +968,7 @@
       selDevice: "gei_sel_device_v12",
       sessionName: "gei_session_name_v12",
       openSessions: "gei_open_sessions_v12",
+      deviceSessionsMap: "gei_device_sessions_map_v12",
       logSessionsMap: "gei_log_sessions_map_v12",
       studentSectionsMap: "gei_student_sections_map_v12",
       studentCoursesMap: "gei_student_courses_map_v12"
@@ -1133,6 +1151,7 @@
     let selDevice = localStorage.getItem(STORAGE_KEYS.selDevice) || devices[0];
     let sessionName = localStorage.getItem(STORAGE_KEYS.sessionName) || "Session 1";
     let openSessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.openSessions) || "[]");
+    let deviceSessionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.deviceSessionsMap) || "{}");
     let logSessionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.logSessionsMap) || "{}");
     let studentSectionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentSectionsMap) || "{}");
     let studentCoursesMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentCoursesMap) || "{}");
@@ -1279,6 +1298,39 @@
       return openSessions.includes(buildSessionKeyWithName(targetName));
     }
 
+    function syncCurrentDeviceSessionRecord() {
+      if (!selDevice) return;
+      const activeCourseObj = getActiveCourse();
+      const cleanSession = normalizeSessionName(sessionName);
+      const isOpen = isSessionCurrentlyOpen(cleanSession);
+      deviceSessionsMap[selDevice] = {
+        selCourseId: activeCourseObj ? activeCourseObj.id : selCourseId,
+        selKind,
+        selSection,
+        sessionName: cleanSession,
+        sessionIsOpen: isOpen,
+        activeSessionTag: isOpen && activeCourseObj ? getSessionScopeTag(activeCourseObj) : ""
+      };
+    }
+
+    function loadDeviceSessionRecord(devName) {
+      const rec = deviceSessionsMap?.[devName];
+      if (!rec || typeof rec !== "object") return false;
+      if (typeof rec.selCourseId === "string" && rec.selCourseId && courses.some(c => c.id === rec.selCourseId)) {
+        selCourseId = rec.selCourseId;
+      }
+      if (rec.selKind === "Lecture" || rec.selKind === "Section") {
+        selKind = rec.selKind;
+      }
+      if (typeof rec.selSection === "string") {
+        selSection = rec.selSection;
+      }
+      if (typeof rec.sessionName === "string") {
+        sessionName = normalizeSessionName(rec.sessionName);
+      }
+      return true;
+    }
+
     let isSyncingCloud = false;
 
     function writeLocalConfigCache() {
@@ -1290,6 +1342,7 @@
       localStorage.setItem(STORAGE_KEYS.selDevice, selDevice);
       localStorage.setItem(STORAGE_KEYS.sessionName, sessionName);
       localStorage.setItem(STORAGE_KEYS.openSessions, JSON.stringify(openSessions));
+      localStorage.setItem(STORAGE_KEYS.deviceSessionsMap, JSON.stringify(deviceSessionsMap));
       localStorage.setItem(STORAGE_KEYS.logSessionsMap, JSON.stringify(logSessionsMap));
       localStorage.setItem(STORAGE_KEYS.studentSectionsMap, JSON.stringify(studentSectionsMap));
       localStorage.setItem(STORAGE_KEYS.studentCoursesMap, JSON.stringify(studentCoursesMap));
@@ -1298,6 +1351,7 @@
     async function pushSettingsToCloud() {
       if (!currentAuthUser || isSyncingCloud) return;
       try {
+        syncCurrentDeviceSessionRecord();
         const activeCourseObj = getActiveCourse();
         const isOpen = isSessionCurrentlyOpen();
         const payload = {
@@ -1313,6 +1367,7 @@
             activeSessionTag: isOpen && activeCourseObj ? getSessionScopeTag(activeCourseObj) : "",
             sessionIsOpen: isOpen,
             openSessions,
+            deviceSessionsMap,
             logSessionsMap,
             studentSectionsMap,
             studentCoursesMap
@@ -1334,12 +1389,10 @@
       if (!d || typeof d !== "object") return;
       if (Array.isArray(d.courses) && d.courses.length) courses = d.courses;
       if (Array.isArray(d.devices) && d.devices.length) devices = d.devices;
-      if (typeof d.selCourseId === "string" && d.selCourseId) selCourseId = d.selCourseId;
-      if (d.selKind === "Lecture" || d.selKind === "Section") selKind = d.selKind;
-      if (typeof d.selSection === "string") selSection = d.selSection;
-      if (typeof d.selDevice === "string" && d.selDevice) selDevice = d.selDevice;
-      if (typeof d.sessionName === "string") sessionName = normalizeSessionName(d.sessionName);
       openSessions = Array.isArray(d.openSessions) ? d.openSessions : [];
+      deviceSessionsMap = (d.deviceSessionsMap && typeof d.deviceSessionsMap === "object" && !Array.isArray(d.deviceSessionsMap))
+        ? { ...d.deviceSessionsMap }
+        : {};
       logSessionsMap = (d.logSessionsMap && typeof d.logSessionsMap === "object" && !Array.isArray(d.logSessionsMap))
         ? { ...d.logSessionsMap }
         : {};
@@ -1349,6 +1402,13 @@
       studentCoursesMap = (d.studentCoursesMap && typeof d.studentCoursesMap === "object" && !Array.isArray(d.studentCoursesMap))
         ? { ...d.studentCoursesMap }
         : {};
+
+      if (selDevice && deviceSessionsMap[selDevice]) {
+        loadDeviceSessionRecord(selDevice);
+      } else if (!selCourseId && typeof d.selCourseId === "string" && d.selCourseId) {
+        selCourseId = d.selCourseId;
+      }
+
       writeLocalConfigCache();
     }
 
@@ -1416,6 +1476,7 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEYS.lang, lang);
+      syncCurrentDeviceSessionRecord();
       writeLocalConfigCache();
       pushSettingsToCloud();
     }
@@ -1962,7 +2023,7 @@
       const c = getActiveCourse();
       if (!c) return [normalizeSessionName(sessionName)];
       const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
-      const prefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
+      const prefix = `${c.dept} | ${c.year} | ${c.course} - ${part} [${selDevice}] `;
       const names = new Set([normalizeSessionName(sessionName), "Session 1"]);
 
       allLogs.forEach(l => {
@@ -2011,7 +2072,7 @@
       syncSavedSessionsDropdown();
       updateContextBanner();
       renderCurrentPathView();
-      showAlert("sessionAlert", "warn", `تم تحديد الجلسة (${sessionName}) وهي مغلقة لحين تأكيد فتحها يدوياً.`);
+      showAlert("sessionAlert", "warn", `تم تحديد الجلسة (${sessionName}) على (${selDevice}) وهي مغلقة لحين تأكيد فتحها يدوياً.`);
     }
 
     function renderSelectors() {
@@ -2130,9 +2191,17 @@
     }
 
     function onSessionSetupChange() {
-      selSection = document.getElementById("selSectionName").value;
-      selDevice = document.getElementById("selDevice").value;
+      const prevDevice = selDevice;
+      const nextDevice = document.getElementById("selDevice").value;
+      if (prevDevice && prevDevice !== nextDevice) {
+        syncCurrentDeviceSessionRecord();
+      }
+      selDevice = nextDevice;
+      loadDeviceSessionRecord(selDevice);
+      selSection = document.getElementById("selSectionName")?.value || selSection;
+      syncCurrentDeviceSessionRecord();
       saveState();
+      renderSelectors();
       syncSavedSessionsDropdown();
       updateContextBanner();
       renderCurrentPathView();
@@ -2162,7 +2231,7 @@
 
       openConfirmModal({
         title: "تأكيد بدء جلسة جديدة",
-        message: `سيتم إنشاء الجلسة (${nextName}) في وضع (مغلقة) لحماية التسجيل. لن تبدأ تسجيل الحضور إلا بعد الضغط على (فتح / استكمال الجلسة).`,
+        message: `سيتم إنشاء الجلسة (${nextName}) على (${selDevice}) في وضع (مغلقة) لحماية التسجيل. لن تبدأ تسجيل الحضور إلا بعد الضغط على (فتح / استكمال الجلسة).`,
         confirmText: "تأكيد بدء الجلسة",
         confirmClass: "btn-primary",
         onConfirm: () => {
@@ -2173,7 +2242,7 @@
           syncSavedSessionsDropdown();
           updateContextBanner();
           renderCurrentPathView();
-          showAlert("sessionAlert", "warn", `تم تجهيز الجلسة (${sessionName}) وهي مغلقة حالياً. اضغط (فتح / استكمال الجلسة) عند جاهزية البدء.`);
+          showAlert("sessionAlert", "warn", `تم تجهيز الجلسة (${sessionName}) على (${selDevice}) وهي مغلقة حالياً. اضغط (فتح / استكمال الجلسة) عند جاهزية البدء.`);
         }
       });
     }
@@ -2265,7 +2334,7 @@
       if (!c) return false;
       const tag = String(log.session_tag || log.section || "").trim();
       const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
-      const expectedPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
+      const expectedPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} [${selDevice}] `;
       return tag.startsWith(expectedPrefix);
     }
 
@@ -2285,6 +2354,36 @@
         distinctSessions.add(tag || String(l.id));
       });
       return distinctSessions.size;
+    }
+
+    function renderOtherDevicesSummary() {
+      const bar = document.getElementById("otherDevicesSummary");
+      if (!bar) return;
+      const otherDevs = devices.filter(d => d !== selDevice);
+      const items = [];
+
+      otherDevs.forEach(dev => {
+        const rec = deviceSessionsMap?.[dev];
+        if (!rec) return;
+        const courseObj = courses.find(c => c.id === rec.selCourseId);
+        const sName = normalizeSessionName(rec.sessionName || "Session 1");
+        const isOpen = rec.sessionIsOpen === true;
+        const label = courseObj ? `${courseObj.course} — ${sName}` : sName;
+        const stateText = isOpen
+          ? (lang === "ar" ? "مفتوحة" : "Open")
+          : (lang === "ar" ? "مغلقة" : "Closed");
+        items.push(`<span class="device-tag">${esc(dev)}: ${esc(label)} (${stateText})</span>`);
+      });
+
+      if (!items.length) {
+        bar.style.display = "none";
+        bar.innerHTML = "";
+        return;
+      }
+
+      bar.style.display = "flex";
+      const title = lang === "ar" ? "أجهزة ESP الأخرى:" : "Other ESP Devices:";
+      bar.innerHTML = `<strong>${title}</strong> ${items.join(" ")}`;
     }
 
     function updateContextBanner() {
@@ -2307,6 +2406,8 @@
         : (lang === "ar" ? "الجلسة مغلقة" : "Session Closed");
       badge.style.background = isOpen ? "var(--success-bg)" : "var(--danger-bg)";
       badge.style.color = isOpen ? "#6ee7b7" : "#fca5a5";
+
+      renderOtherDevicesSummary();
     }
 
     function compareStudentsByCodeAsc(a, b) {
@@ -2860,8 +2961,8 @@
       syncSavedSessionsDropdown();
       updateContextBanner();
       showAlert("sessionAlert", open ? "ok" : "warn", open
-        ? (lang === "ar" ? `تم فتح / استكمال الجلسة (${normalizeSessionName(sessionName)}).` : `Session (${normalizeSessionName(sessionName)}) opened/resumed.`)
-        : (lang === "ar" ? `تم إغلاق الجلسة (${normalizeSessionName(sessionName)}) ولن تفتح تلقائياً.` : `Session (${normalizeSessionName(sessionName)}) closed.`));
+        ? (lang === "ar" ? `تم فتح / استكمال الجلسة (${normalizeSessionName(sessionName)}) على (${selDevice}).` : `Session (${normalizeSessionName(sessionName)}) opened/resumed on (${selDevice}).`)
+        : (lang === "ar" ? `تم إغلاق الجلسة (${normalizeSessionName(sessionName)}) على (${selDevice}) ولن تفتح تلقائياً.` : `Session (${normalizeSessionName(sessionName)}) closed on (${selDevice}).`));
     }
 
     async function quickMarkPresent(uid) {
@@ -3417,10 +3518,12 @@
         return;
       }
       const idx = devices.indexOf(devName);
+      const prevRec = deviceSessionsMap[devName];
       askDeleteConfirmation(
         `هل أنت متأكد من حذف الجهاز "${devName}"؟`,
         () => {
           devices = devices.filter(d => d !== devName);
+          delete deviceSessionsMap[devName];
           if (selDevice === devName) selDevice = devices[0];
           saveState();
           renderSelectors();
@@ -3429,6 +3532,7 @@
           showUndoBar(`الجهاز (${devName})`, () => {
             if (!devices.includes(devName)) {
               devices.splice(Math.min(idx, devices.length), 0, devName);
+              if (prevRec) deviceSessionsMap[devName] = prevRec;
               selDevice = devName;
               saveState();
               renderSelectors();
