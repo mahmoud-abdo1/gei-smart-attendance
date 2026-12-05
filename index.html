@@ -233,6 +233,20 @@
     .field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
 
+    .uid-enroll-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .scan-status-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
     .context-banner {
       margin-top: 14px;
       padding: 12px 14px;
@@ -741,6 +755,15 @@
           <div class="field">
             <label for="stUid" data-i18n="rfidUidReqLabel">رقم كارت RFID (UID) *</label>
             <input type="text" id="stUid" />
+            <div class="uid-enroll-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnScanCardFromDevice" onclick="startDeviceCardScan()">
+                قراءة كارت من الجهاز
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnCancelDeviceScan" style="display:none;" onclick="cancelDeviceCardScan()">
+                إلغاء
+              </button>
+              <span id="cardScanStatusText" class="scan-status-text"></span>
+            </div>
           </div>
           <div class="field">
             <label for="stSection" data-i18n="studentSectionLabel">السكشن (مثال: A1)</label>
@@ -1095,6 +1118,10 @@
     let settingsChannel = null;
     let deferredInstallPrompt = null;
 
+    let cardEnrollChannel = null;
+    let cardEnrollTimer = null;
+    let isWaitingCardEnroll = false;
+
     let courses = JSON.parse(localStorage.getItem(STORAGE_KEYS.courses) || "null") || DEFAULT_COURSES;
     let devices = JSON.parse(localStorage.getItem(STORAGE_KEYS.devices) || "null") || DEFAULT_DEVICES;
     if (!devices.length) devices = ["Device 1"];
@@ -1383,6 +1410,136 @@
       pushSettingsToCloud();
     }
 
+    function updateCardScanUi(waiting, message, color = "var(--muted)") {
+      const scanBtn = document.getElementById("btnScanCardFromDevice");
+      const cancelBtn = document.getElementById("btnCancelDeviceScan");
+      const statusEl = document.getElementById("cardScanStatusText");
+      if (scanBtn) scanBtn.disabled = waiting;
+      if (cancelBtn) cancelBtn.style.display = waiting ? "" : "none";
+      if (statusEl) {
+        statusEl.textContent = message || "";
+        statusEl.style.color = color;
+      }
+    }
+
+    async function cleanupCardScanSession(resetServerMode = false) {
+      isWaitingCardEnroll = false;
+      if (cardEnrollTimer) {
+        clearTimeout(cardEnrollTimer);
+        cardEnrollTimer = null;
+      }
+      if (cardEnrollChannel) {
+        try {
+          await clientSb.removeChannel(cardEnrollChannel);
+        } catch (_) {}
+        cardEnrollChannel = null;
+      }
+      if (resetServerMode && currentAuthUser) {
+        try {
+          await clientSb
+            .from("system_settings")
+            .update({ scan_mode: "attendance" })
+            .eq("id", "main_config");
+        } catch (_) {}
+      }
+    }
+
+    async function cancelDeviceCardScan() {
+      await cleanupCardScanSession(true);
+      updateCardScanUi(false, lang === "ar" ? "تم إلغاء وضع القراءة وإعادة الجهاز لوضع الحضور." : "Card scan cancelled.", "var(--muted)");
+    }
+
+    async function startDeviceCardScan() {
+      if (!currentAuthUser || (role !== "staff" && role !== "developer")) {
+        showAlert("stAlert", "err", lang === "ar" ? "يجب تسجيل الدخول كدكتور أو مطور لاستخدام قراءة الكارت من الجهاز." : "Staff/Developer login required.");
+        return;
+      }
+      if (isWaitingCardEnroll) return;
+
+      await cleanupCardScanSession(false);
+      isWaitingCardEnroll = true;
+      updateCardScanUi(
+        true,
+        lang === "ar" ? `بانتظار تمرير الكارت على (${selDevice})...` : `Waiting for card scan on (${selDevice})...`,
+        "#7dd3fc"
+      );
+
+      try {
+        const { error } = await clientSb
+          .from("system_settings")
+          .update({
+            scan_mode: "scan_only",
+            last_scanned_uid: null,
+            last_scanned_device: selDevice || null
+          })
+          .eq("id", "main_config");
+
+        if (error) throw error;
+
+        cardEnrollChannel = clientSb
+          .channel("gei-card-uid-enroll-" + Date.now())
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "system_settings",
+              filter: "id=eq.main_config"
+            },
+            async (payload) => {
+              if (!isWaitingCardEnroll) return;
+              const rawUid = payload?.new?.last_scanned_uid;
+              if (!rawUid || !String(rawUid).trim()) return;
+
+              const cleanUid = String(rawUid).trim().toUpperCase();
+              const uidInput = document.getElementById("stUid");
+              if (uidInput) {
+                uidInput.value = cleanUid;
+                uidInput.focus();
+                uidInput.dispatchEvent(new Event("input", { bubbles: true }));
+                uidInput.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+
+              await cleanupCardScanSession(false);
+              updateCardScanUi(
+                false,
+                lang === "ar" ? `تم التقاط الكارت: ${cleanUid}` : `Card captured: ${cleanUid}`,
+                "#6ee7b7"
+              );
+            }
+          )
+          .subscribe((status) => {
+            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              cleanupCardScanSession(true).then(() => {
+                updateCardScanUi(
+                  false,
+                  lang === "ar" ? "تعذر الاتصال بـ Realtime، حاول مرة أخرى." : "Realtime connection failed.",
+                  "#fca5a5"
+                );
+              });
+            }
+          });
+
+        cardEnrollTimer = setTimeout(async () => {
+          if (!isWaitingCardEnroll) return;
+          await cleanupCardScanSession(true);
+          updateCardScanUi(
+            false,
+            lang === "ar" ? "انتهى وقت الانتظار (45 ثانية) ورجع الجهاز لوضع الحضور." : "Timed out (45s), device returned to attendance mode.",
+            "var(--muted)"
+          );
+        }, 45000);
+      } catch (err) {
+        console.error("Card scan error:", err);
+        await cleanupCardScanSession(true);
+        updateCardScanUi(
+          false,
+          lang === "ar" ? "تعذر تفعيل وضع القراءة من الجهاز." : "Could not enable device card scan mode.",
+          "#fca5a5"
+        );
+      }
+    }
+
     async function runActionWithButton(btn, fn, busyLabel) {
       if (!btn || btn.dataset.running === "1") return await fn();
       btn.dataset.running = "1";
@@ -1421,6 +1578,10 @@
       document.getElementById("langBtn").textContent = lang === "ar" ? "English" : "العربية";
       const installBtn = document.getElementById("installAppBtn");
       if (installBtn) installBtn.textContent = lang === "ar" ? "تثبيت التطبيق" : "Install App";
+      const scanCardBtn = document.getElementById("btnScanCardFromDevice");
+      if (scanCardBtn) scanCardBtn.textContent = lang === "ar" ? "قراءة كارت من الجهاز" : "Scan Card from Device";
+      const cancelScanBtn = document.getElementById("btnCancelDeviceScan");
+      if (cancelScanBtn) cancelScanBtn.textContent = lang === "ar" ? "إلغاء" : "Cancel";
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
         if (typeof I18N[lang][k] === "string") el.textContent = I18N[lang][k];
@@ -1596,11 +1757,14 @@
       if (btn) btn.classList.add("active");
       if (tabId === "tab-students") {
         syncSectionDatalist();
-      } else if (tabId === "tab-developer") {
-        populateStructureSelectors();
-        toggleNewCourseSectionInput();
-        renderPathsTable();
-        renderDevicesUI();
+      } else {
+        if (isWaitingCardEnroll) cleanupCardScanSession(true);
+        if (tabId === "tab-developer") {
+          populateStructureSelectors();
+          toggleNewCourseSectionInput();
+          renderPathsTable();
+          renderDevicesUI();
+        }
       }
     }
 
@@ -1634,6 +1798,7 @@
     }
 
     async function logoutAuthSession() {
+      await cleanupCardScanSession(true);
       unsubscribeSettingsRealtime();
       await clientSb.auth.signOut();
       currentAuthUser = null;
@@ -2741,6 +2906,8 @@
     function startEditStudent(id) {
       const st = allStudents.find(s => String(s.id) === String(id));
       if (!st) return;
+      if (isWaitingCardEnroll) cleanupCardScanSession(true);
+      updateCardScanUi(false, "", "var(--muted)");
       document.getElementById("editStudentId").value = st.id;
       document.getElementById("stName").value = st.full_name || "";
       document.getElementById("stCode").value = st.student_code || "";
@@ -2752,6 +2919,8 @@
     }
 
     function resetStudentForm() {
+      if (isWaitingCardEnroll) cleanupCardScanSession(true);
+      updateCardScanUi(false, "", "var(--muted)");
       document.getElementById("editStudentId").value = "";
       document.getElementById("stName").value = "";
       document.getElementById("stCode").value = "";
@@ -3276,6 +3445,12 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    window.addEventListener("beforeunload", () => {
+      if (isWaitingCardEnroll) {
+        cleanupCardScanSession(false);
+      }
+    });
 
     (async function init() {
       setupPwaManifestAndWorker(buildAppIconPngDataUrl(192));
