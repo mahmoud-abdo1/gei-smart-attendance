@@ -1352,7 +1352,7 @@
     }
 
     async function syncSettingsFromCloud() {
-      if (!currentAuthUser) return;
+      if (isSyncingCloud) return;
       isSyncingCloud = true;
       try {
         const { data, error } = await clientSb
@@ -1375,21 +1375,20 @@
 
     function subscribeSettingsRealtime() {
       unsubscribeSettingsRealtime();
-      if (!currentAuthUser) return;
       settingsChannel = clientSb
         .channel("gei-system-settings-sync")
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "system_settings", filter: "id=eq.main_config" },
           async (payload) => {
-            if (!currentAuthUser || isSyncingCloud) return;
+            if (isSyncingCloud) return;
             const nextData = payload?.new?.data;
             if (!nextData) return;
             isSyncingCloud = true;
             try {
               applyCloudSettingsPayload(nextData);
               renderSelectors();
-              if (role === "developer") {
+              if (role === "developer" && currentAuthUser) {
                 populateStructureSelectors();
                 renderPathsTable();
                 renderDevicesUI();
@@ -1399,6 +1398,16 @@
             } finally {
               isSyncingCloud = false;
             }
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "attendance_logs" },
+          async () => {
+            if (isSyncingCloud) return;
+            await fetchLogs();
+            syncSavedSessionsDropdown();
+            renderCurrentPathView();
           }
         )
         .subscribe();
@@ -1739,6 +1748,12 @@
         el.style.display = isStaffOrDev ? "" : "none";
       });
       document.querySelectorAll(".dev-only").forEach(el => { el.style.display = isDev ? "" : "none"; });
+      const chainTitleEl = document.querySelector('[data-i18n="chainTitle"]');
+      if (chainTitleEl) {
+        chainTitleEl.textContent = isStaffOrDev
+          ? (lang === "ar" ? "المسار الأكاديمي وتحديد الجلسة والجهاز" : "Academic Path, Session & ESP Device")
+          : (lang === "ar" ? "المسار الأكاديمي" : "Academic Path");
+      }
       syncFirstLoginPasswordPrompt();
       const logoutAuthBtn = document.getElementById("logoutAuthBtn");
       if (logoutAuthBtn) logoutAuthBtn.style.display = currentAuthUser ? "" : "none";
@@ -2309,10 +2324,8 @@
     }
 
     async function refreshAll() {
-      if (currentAuthUser) {
-        await syncSettingsFromCloud();
-        renderSelectors();
-      }
+      await syncSettingsFromCloud();
+      renderSelectors();
       await Promise.all([fetchStudents(), fetchLogs()]);
       syncSavedSessionsDropdown();
       renderCurrentPathView();
@@ -3460,11 +3473,11 @@
       if (session?.user) {
         currentAuthUser = session.user;
         role = session.user.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
-        subscribeSettingsRealtime();
       } else {
         currentAuthUser = null;
         role = "student";
       }
+      subscribeSettingsRealtime();
       applyRoleUI();
       clientSb.auth.onAuthStateChange(async (event, sess) => {
         currentAuthUser = sess?.user || null;
@@ -3476,8 +3489,7 @@
           const recCard = document.getElementById("recoveryPasswordCard");
           if (recCard) recCard.style.display = "";
         }
-        if (currentAuthUser) subscribeSettingsRealtime();
-        else unsubscribeSettingsRealtime();
+        subscribeSettingsRealtime();
         if (event === "SIGNED_OUT") {
           selectedStudentIds.clear();
           dismissRecoveryPasswordCard();
