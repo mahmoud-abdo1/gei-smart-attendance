@@ -3091,6 +3091,7 @@
 
     function getStudentsLinkedToCourse(courseObj) {
       if (!courseObj) return [];
+      const targetCourseLower = String(courseObj.course || "").trim().toLowerCase();
       return allStudents.filter(st => {
         const meta = parseStudentMeta(st);
         const isPrimary =
@@ -3100,7 +3101,7 @@
             : (
                 meta.dept === courseObj.dept &&
                 meta.year === courseObj.year &&
-                meta.course.toLowerCase() === String(courseObj.course).toLowerCase()
+                meta.course.toLowerCase() === targetCourseLower
               ));
 
         const extraCourses = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
@@ -3108,10 +3109,13 @@
           item &&
           item.dept === courseObj.dept &&
           item.year === courseObj.year &&
-          String(item.course || "").toLowerCase() === String(courseObj.course).toLowerCase()
+          String(item.course || "").trim().toLowerCase() === targetCourseLower
         );
 
-        return isPrimary || isExtra;
+        const rawSection = String(st.section || "").toLowerCase();
+        const isTagMatch = Boolean(targetCourseLower && rawSection.includes(targetCourseLower));
+
+        return isPrimary || isExtra || isTagMatch;
       });
     }
 
@@ -3413,6 +3417,15 @@
         async () => {
           const idsToDelete = linkedStudents.map(s => s.id);
           if (idsToDelete.length > 0) {
+            const { error: delLogsErr } = await clientSb
+              .from("attendance_logs")
+              .delete()
+              .in("student_id", idsToDelete);
+            if (delLogsErr) {
+              alert("تعذر حذف سجلات حضور طلاب المادة: " + delLogsErr.message);
+              return;
+            }
+
             const { data: deletedStudents, error: delErr } = await clientSb
               .from("students")
               .delete()
@@ -3429,8 +3442,19 @@
               delete studentSectionsMap[delId];
               delete studentCoursesMap[delId];
               selectedStudentIds.delete(String(delId));
+              Object.keys(logSessionsMap).forEach(logKey => {
+                const matchLog = allLogs.find(l => String(l.id) === String(logKey) && String(l.student_id) === String(delId));
+                if (matchLog) delete logSessionsMap[logKey];
+              });
             });
           }
+
+          await clientSb
+            .from("attendance_logs")
+            .delete()
+            .ilike("session_tag", `${removed.dept} | ${removed.year} | ${removed.course}%`);
+
+          openSessions = openSessions.filter(k => !String(k).startsWith(`${removed.id}__`));
 
           courses = courses.filter(c => c.id !== id);
           if (selCourseId === id) selCourseId = courses[0].id;
@@ -3498,7 +3522,16 @@
         async () => {
           const idsToDelete = linkedStudents.map(s => s.id);
           if (idsToDelete.length > 0) {
-            const { error: delErr } = await clientSb
+            const { error: delLogsErr } = await clientSb
+              .from("attendance_logs")
+              .delete()
+              .in("student_id", idsToDelete);
+            if (delLogsErr) {
+              alert("تعذر حذف سجلات حضور طلاب القسم: " + delLogsErr.message);
+              return;
+            }
+
+            const { data: deletedStudents, error: delErr } = await clientSb
               .from("students")
               .delete()
               .in("id", idsToDelete)
@@ -3515,6 +3548,17 @@
               selectedStudentIds.delete(String(delId));
             });
           }
+
+          const removedCourseIds = new Set(removedCourses.map(rc => String(rc.id)));
+          await clientSb
+            .from("attendance_logs")
+            .delete()
+            .ilike("session_tag", `${cleanDept} | %`);
+
+          openSessions = openSessions.filter(k => {
+            const prefix = String(k).split("__")[0];
+            return !removedCourseIds.has(prefix);
+          });
 
           courses = remainingCourses;
           if (!courses.some(c => c.id === selCourseId)) selCourseId = courses[0].id;
