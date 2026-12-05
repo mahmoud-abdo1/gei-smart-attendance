@@ -3,444 +3,210 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEI Smart Attendance | نظام الحضور الذكي</title>
+  <link id="pwaManifestLink" rel="manifest" href="" />
   <meta name="theme-color" content="#080f1e" />
-  <meta name="application-name" content="GEI Smart Attendance" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GEI Attendance" />
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="" />
-  <link id="pwaManifestLink" rel="manifest" href="" />
-  <title>GEI Smart Attendance | نظام الحضور الذكي</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #080f1e;
-      --panel: #101b31;
-      --panel-2: #172642;
-      --border: #25385c;
-      --text: #f8fafc;
+      --surface: #0f1b33;
+      --surface-2: #152442;
+      --text: #f1f5f9;
       --muted: #94a3b8;
-      --navy: #0f2347;
-      --red: #d92338;
+      --border: rgba(148, 163, 184, 0.16);
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --accent: #d92338;
       --success: #10b981;
       --success-bg: rgba(16, 185, 129, 0.14);
-      --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.14);
       --warning: #f59e0b;
       --warning-bg: rgba(245, 158, 11, 0.14);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
       --radius: 14px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
-    * {
-      box-sizing: border-box;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
 
     body {
       margin: 0;
-      background: radial-gradient(circle at top right, #172d58 0%, var(--bg) 48%);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #13254a 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px 14px 76px;
     }
 
-    .app {
-      max-width: 1280px;
-      margin: 0 auto;
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; }
+
+    header.topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; background: rgba(15, 27, 51, 0.88); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 18px; box-shadow: var(--shadow); margin-bottom: 18px;
     }
 
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      background: rgba(16, 27, 49, 0.95);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      border-bottom: 3px solid var(--red);
-      padding: 15px 20px;
-      border-radius: var(--radius);
-      margin-bottom: 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
-    }
-
-    .brand-box {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .logo-card {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 6px 10px;
-      border: 1px solid #cbd5e1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-    }
-
-    .brand p {
-      margin: 4px 0 0;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    body.student-mode .brand p,
-    body.student-mode .card-header .card-sub {
-      display: none !important;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .gei-logo-box { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
     .status-pill, .role-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border);
     }
+    .role-pill { background: rgba(37, 99, 235, 0.16); color: #93c5fd; }
+    .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
 
-    .status-pill {
-      background: var(--success-bg);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
+    button, select, input, textarea {
+      font-family: inherit; font-size: 13.5px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); outline: none;
     }
+    input, select, textarea { padding: 10px 12px; width: 100%; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { min-height: 110px; resize: vertical; }
 
-    .role-pill {
-      background: rgba(37, 99, 235, 0.18);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.35);
+    button {
+      padding: 9px 14px; font-weight: 600; cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 10px var(--success);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.1s ease, background-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
-      user-select: none;
-    }
-
-    .btn:active:not(:disabled) { transform: scale(0.96); }
-    .btn.is-busy {
-      transform: scale(0.97);
-      opacity: 0.85;
-      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
-      pointer-events: none;
-    }
-    .btn.is-error-shake {
-      animation: btnShake 0.28s ease;
-      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
-    }
-    @keyframes btnShake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-ghost { background: var(--panel-2); color: var(--text); border-color: var(--border); }
-    .btn-ghost:hover:not(:disabled) { background: #213459; }
-    .btn-lang { background: #ffffff; color: var(--navy); border-color: #cbd5e1; font-weight: 700; }
-    .btn-success { background: var(--success); color: #052e16; }
-    .btn-danger { background: var(--danger-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
-    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #052e16; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .btn-lang { background: rgba(217, 35, 56, 0.16); border-color: rgba(217, 35, 56, 0.45); color: #fda4af; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      background: rgba(15, 27, 51, 0.9); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px;
     }
-
     .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }
+    .card-header h2, .card-header h3 { margin: 0; font-size: 15.5px; }
 
-    .card-header h2, .card-header h3 { margin: 0; font-size: 16px; }
-
-    .chain-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-    }
-
+    .chain-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .session-setup-grid {
-      margin-top: 12px;
-      padding-top: 14px;
-      border-top: 1px dashed var(--border);
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
     }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 980px) { .chain-grid, .session-setup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .grid-2, .chain-grid, .session-setup-grid { grid-template-columns: 1fr; } }
 
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
-    .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #080f1e;
-      color: var(--text);
-      font-size: 13.5px;
-      outline: none;
-    }
-    .field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
-
-    .uid-enroll-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
-    .scan-status-text {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-    }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
 
     .context-banner {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(37, 99, 235, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.28);
-      font-size: 13px;
-      color: #dbeafe;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 14px; padding: 11px 14px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--border); font-size: 13px;
+    }
+    .badges-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tag {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
+      font-weight: 600; background: rgba(37, 99, 235, 0.18); color: #93c5fd; margin: 2px;
+    }
+    .device-tag {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
+      font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #6ee7b7;
     }
 
-    body.student-mode .context-banner { display: none !important; }
-    .badges-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 768px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
     }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 6px; }
 
-    body.student-mode .stats { display: none !important; }
-    .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 16px; }
-    .stat-label { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-    .stat-value { font-size: 24px; font-weight: 800; color: #fff; }
-
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .tab-btn {
-      padding: 9px 15px;
-      border-radius: 10px;
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
-
-    .alert { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; display: none; }
-    .alert.show { display: block; }
-    .alert.ok { background: var(--success-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .alert.err { background: var(--danger-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .alert.warn { background: var(--warning-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { padding: 11px 10px; text-align: start; border-bottom: 1px solid #1e2d4a; white-space: nowrap; }
-    th { color: #93c5fd; font-size: 12.5px; background: rgba(8, 15, 30, 0.72); }
-    tr:hover td { background: rgba(24, 39, 68, 0.5); }
-
-    .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
-    .sec-badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      background: rgba(245, 158, 11, 0.18);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      margin-inline-start: 6px;
-      direction: ltr;
-    }
-    .sec-badge.sec-a1 { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
-    .sec-badge.sec-a2 { background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
-    .sec-badge.sec-a3 { background: rgba(74, 222, 128, 0.18); color: #86efac; border-color: rgba(74, 222, 128, 0.45); }
-    .sec-badge.sec-a4 { background: rgba(244, 114, 182, 0.18); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.45); }
-    .sec-badge.sec-a5 { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.45); }
-    .sec-badge.sec-a6 { background: rgba(251, 146, 60, 0.18); color: #fdba74; border-color: rgba(251, 146, 60, 0.45); }
-
-    .device-tag {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.15);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .uid-code {
-      font-family: Consolas, monospace;
-      background: #080f1e;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid #25385c;
-      font-size: 12px;
-      direction: ltr;
-      display: inline-block;
-    }
-
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .toolbar input, .toolbar select {
-      padding: 8px 11px;
-      border-radius: 9px;
-      border: 1px solid #334155;
-      background: #080f1e;
-      color: var(--text);
-      font-size: 13px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .toolbar input[type="text"] { max-width: 280px; }
 
     .bulk-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      border-radius: 10px;
-      background: rgba(37, 99, 235, 0.14);
-      border: 1px solid rgba(96, 165, 250, 0.4);
+      display: none; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 11px;
+      background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(59, 130, 246, 0.35);
     }
-    .bulk-bar.show { display: flex; }
-    .bulk-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .bulk-controls select, .bulk-controls input {
-      padding: 7px 10px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #080f1e;
-      color: var(--text);
-      font-size: 12.5px;
-    }
+    .bulk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .bulk-controls select, .bulk-controls input { width: auto; min-width: 150px; padding: 7px 10px; font-size: 12.5px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 10px 12px; text-align: start; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--surface-2); color: #cbd5e1; font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .alert { padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-top: 10px; display: none; white-space: pre-line; }
+    .alert.show { display: block; }
+    .alert.ok { background: var(--success-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .alert.warn { background: var(--warning-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .alert.err { background: var(--danger-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    body.student-mode .staff-only,
+    body.student-mode .dev-only { display: none !important; }
+
+    .uid-enroll-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+    .scan-status-text { font-size: 12px; color: var(--muted); font-weight: 600; }
 
     .confirm-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 8, 18, 0.8);
-      backdrop-filter: blur(4px);
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1000;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
     }
-
     .confirm-box {
-      width: 100%;
-      max-width: 440px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow);
     }
-
     .undo-bar {
-      display: none;
-      position: fixed;
-      bottom: 18px;
-      left: 18px;
-      right: 18px;
-      max-width: 560px;
-      margin: 0 auto;
-      background: #172642;
-      border: 1px solid #3b82f6;
-      color: var(--text);
-      padding: 12px 16px;
-      border-radius: 12px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-      z-index: 1001;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      position: fixed; bottom: 18px; inset-inline-start: 18px; z-index: 9998;
+      background: var(--surface-2); border: 1px solid rgba(59, 130, 246, 0.45);
+      color: var(--text); padding: 10px 14px; border-radius: 12px; box-shadow: var(--shadow);
+      display: none; align-items: center; gap: 10px; max-width: 92vw;
     }
   </style>
 </head>
-<body class="student-mode">
-  <div class="app">
+<body>
+  <div class="container">
     <header class="topbar">
-      <div class="brand-box">
-        <div class="logo-card" title="Giza Engineering Institute - GEI">
-          <svg viewBox="0 0 260 126" width="118" height="57" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18 14 H104 V31 H36 V67 H84 V53 H60 V39 H104 V84 H18 Z" fill="#0f2347"/>
-            <path d="M116 14 H198 V30 H134 V41 H186 V55 H134 V68 H198 V84 H116 Z" fill="#0f2347"/>
-            <rect x="214" y="14" width="22" height="70" fill="#0f2347"/>
-            <text x="130" y="102" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f2347" font-family="Tahoma, Arial, sans-serif">
+      <div class="brand-wrap">
+        <div class="gei-logo-box" aria-label="GEI Logo">
+          <svg xmlns="http://www.w3.org/2000/svg" width="164" height="46" viewBox="0 0 320 90">
+            <rect x="4" y="4" width="82" height="82" rx="14" fill="#0f2347" stroke="#1e3a6e" stroke-width="2"/>
+            <path d="M20 22 H56 V32 H30 V54 H50 V46 H38 V38 H56 V68 H20 Z" fill="#ffffff"/>
+            <circle cx="64" cy="24" r="9" fill="#d92338"/>
+            <path d="M59 24 L62.5 27.5 L69.5 20.5" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="102" y="44" font-size="34" font-weight="900" fill="#ffffff" font-family="Arial, sans-serif" letter-spacing="1.5">
+              GEI<tspan fill="#d92338">.</tspan>
+            </text>
+            <text x="102" y="65" font-size="12.5" font-weight="700" fill="#cbd5e1" font-family="Tahoma, Arial, sans-serif">
               معهد <tspan fill="#d92338">الجيزة</tspan> للهندسة
             </text>
-            <line x1="18" y1="108" x2="242" y2="108" stroke="#d92338" stroke-width="2.5"/>
-            <text x="130" y="121" text-anchor="middle" font-size="10.2" font-weight="800" letter-spacing="0.4" fill="#0f2347" font-family="Arial, sans-serif">
-              <tspan fill="#d92338">GIZA</tspan> ENGINEERING INSTITUTE
+            <text x="102" y="80" font-size="8.5" font-weight="600" fill="#94a3b8" font-family="Arial, sans-serif" letter-spacing="0.8">
+              ENGINEERING INSTITUTE
             </text>
           </svg>
         </div>
@@ -456,8 +222,8 @@
           <span class="dot"></span>
           <span id="dbStatusText" data-i18n="connected">متصل بـ Supabase</span>
         </span>
-        <button type="button" class="btn btn-primary" id="installAppBtn" style="display:none;" onclick="triggerPwaInstall()">تثبيت التطبيق</button>
-        <button type="button" class="btn btn-danger staff-only" id="logoutAuthBtn" style="display:none;" onclick="runActionWithButton(this, logoutAuthSession)">تسجيل خروج</button>
+        <button type="button" class="btn btn-primary" id="installAppBtn" style="display:none;" onclick="triggerPwaInstall()" data-i18n="installApp">تثبيت التطبيق</button>
+        <button type="button" class="btn btn-danger staff-only" id="logoutAuthBtn" style="display:none;" onclick="runActionWithButton(this, logoutAuthSession)" data-i18n="logoutBtn">تسجيل خروج</button>
         <button type="button" class="btn btn-lang" onclick="toggleLanguage()" id="langBtn">English</button>
         <button type="button" class="btn btn-ghost" id="refreshBtn" onclick="runActionWithButton(this, refreshAll)" data-i18n="refresh">تحديث</button>
         <button type="button" class="btn btn-success staff-only" id="exportBtn" onclick="runActionWithButton(this, exportAttendanceExcel)" data-i18n="exportCsv">تصدير Excel</button>
@@ -466,70 +232,70 @@
 
     <section class="card" id="loginSectionCard">
       <div class="card-header">
-        <h3>تسجيل دخول الدكتور / المطور</h3>
+        <h3 data-i18n="loginTitle">تسجيل دخول الدكتور / المطور</h3>
       </div>
       <div class="form-grid">
         <div class="field">
-          <label for="authEmail">البريد الإلكتروني</label>
+          <label for="authEmail" data-i18n="emailLabel">البريد الإلكتروني</label>
           <input type="email" id="authEmail" value="" autocomplete="off" onkeydown="if(event.key==='Enter') loginWithSupabase()" />
         </div>
         <div class="field">
-          <label for="authPassword">كلمة المرور</label>
+          <label for="authPassword" data-i18n="passwordLabel">كلمة المرور</label>
           <input type="password" id="authPassword" value="" autocomplete="new-password" onkeydown="if(event.key==='Enter') loginWithSupabase()" />
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="btn btn-primary" id="loginSubmitBtn" onclick="loginWithSupabase()">تسجيل الدخول</button>
-        <button type="button" class="btn btn-ghost" id="forgotPasswordBtn" onclick="runActionWithButton(this, sendPasswordResetEmail)">نسيت كلمة المرور؟</button>
+        <button type="button" class="btn btn-primary" id="loginSubmitBtn" onclick="loginWithSupabase()" data-i18n="loginBtn">تسجيل الدخول</button>
+        <button type="button" class="btn btn-ghost" id="forgotPasswordBtn" onclick="runActionWithButton(this, sendPasswordResetEmail)" data-i18n="forgotPasswordBtn">نسيت كلمة المرور؟</button>
       </div>
       <div id="loginAlert" class="alert"></div>
     </section>
 
     <section class="card" id="recoveryPasswordCard" style="display:none;">
       <div class="card-header">
-        <h3>تعيين كلمة مرور جديدة</h3>
+        <h3 data-i18n="recoveryTitle">تعيين كلمة مرور جديدة</h3>
       </div>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);" data-i18n="recoveryHint">
         أدخل كلمة المرور الجديدة لحسابك (6 أحرف فأكثر).
       </p>
       <div class="form-grid">
         <div class="field">
-          <label for="recoveryNewPassword">كلمة المرور الجديدة</label>
+          <label for="recoveryNewPassword" data-i18n="newPasswordLabel">كلمة المرور الجديدة</label>
           <input type="password" id="recoveryNewPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
         </div>
         <div class="field">
-          <label for="recoveryConfirmPassword">تأكيد كلمة المرور الجديدة</label>
+          <label for="recoveryConfirmPassword" data-i18n="confirmNewPasswordLabel">تأكيد كلمة المرور الجديدة</label>
           <input type="password" id="recoveryConfirmPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-success" id="saveRecoveryPassBtn" onclick="completePasswordRecovery()">حفظ كلمة المرور الجديدة</button>
-        <button type="button" class="btn btn-ghost" onclick="dismissRecoveryPasswordCard()">إغلاق</button>
+        <button type="button" class="btn btn-success" id="saveRecoveryPassBtn" onclick="completePasswordRecovery()" data-i18n="saveNewPasswordBtn">حفظ كلمة المرور الجديدة</button>
+        <button type="button" class="btn btn-ghost" onclick="dismissRecoveryPasswordCard()" data-i18n="closeBtn">إغلاق</button>
       </div>
       <div id="recoveryAlert" class="alert"></div>
     </section>
 
     <section class="card staff-only" id="firstLoginPasswordCard" style="display:none;">
       <div class="card-header">
-        <h3>تغيير كلمة المرور المبدئية</h3>
-        <span class="tag">أول تسجيل دخول</span>
+        <h3 data-i18n="firstLoginTitle">تغيير كلمة المرور المبدئية</h3>
+        <span class="tag" data-i18n="firstLoginBadge">أول تسجيل دخول</span>
       </div>
-      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);" data-i18n="firstLoginHint">
         تم إنشاء حسابك بكلمة مرور مبدئية من قِبل المطور. يمكنك تغييرها الآن لتأمين حسابك أو تخطي الخطوة مؤقتاً.
       </p>
       <div class="form-grid">
         <div class="field">
-          <label for="firstLoginNewPassword">كلمة المرور الجديدة (6 أحرف فأكثر)</label>
+          <label for="firstLoginNewPassword" data-i18n="newPassword6Label">كلمة المرور الجديدة (6 أحرف فأكثر)</label>
           <input type="password" id="firstLoginNewPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') updateFirstLoginPassword()" />
         </div>
         <div class="field">
-          <label for="firstLoginConfirmPassword">تأكيد كلمة المرور الجديدة</label>
+          <label for="firstLoginConfirmPassword" data-i18n="confirmNewPasswordLabel">تأكيد كلمة المرور الجديدة</label>
           <input type="password" id="firstLoginConfirmPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') updateFirstLoginPassword()" />
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="saveFirstPassBtn" onclick="updateFirstLoginPassword()">تغيير كلمة المرور</button>
-        <button type="button" class="btn btn-ghost" id="skipFirstPassBtn" onclick="skipFirstLoginPasswordChange()">تخطي الآن</button>
+        <button type="button" class="btn btn-primary" id="saveFirstPassBtn" onclick="updateFirstLoginPassword()" data-i18n="changePasswordBtn">تغيير كلمة المرور</button>
+        <button type="button" class="btn btn-ghost" id="skipFirstPassBtn" onclick="skipFirstLoginPasswordChange()" data-i18n="skipNowBtn">تخطي الآن</button>
       </div>
       <div id="firstPassAlert" class="alert"></div>
     </section>
@@ -633,7 +399,7 @@
           <div class="card-header">
             <h3 data-i18n="sessionControlTitle">التحكم الآمن في الجلسة الحالية</h3>
           </div>
-          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);">
+          <p style="margin:0 0 12px; font-size:12.5px; color:var(--muted);" data-i18n="sessionControlHint">
             الجلسة لا تُفتح تلقائياً؛ أي فتح لجلسة أو بدء جلسة جديدة يتطلب تأكيداً صريحاً لحماية الحضور.
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -668,7 +434,7 @@
               </tr>
             </thead>
             <tbody id="attendanceBody">
-              <tr><td colspan="8" data-i18n="loading">جاري التحميل...</td></tr>
+              <tr><td colspan="9" data-i18n="loading">جاري التحميل...</td></tr>
             </tbody>
           </table>
         </div>
@@ -692,10 +458,10 @@
           </div>
           <div class="bulk-controls">
             <select id="bulkActionType" onchange="clearAlert('bulkAlert'); onBulkActionTypeChange()">
-              <option value="year">تغيير السنة الدراسية</option>
-              <option value="section">تعيين / تغيير السكشن</option>
-              <option value="course">إضافة لمادة أخرى</option>
-              <option value="delete">حذف المحددين</option>
+              <option value="year" data-i18n="bulkOptYear">تغيير السنة الدراسية</option>
+              <option value="section" data-i18n="bulkOptSection">تعيين / تغيير السكشن</option>
+              <option value="course" data-i18n="bulkOptCourse">إضافة لمادة أخرى</option>
+              <option value="delete" data-i18n="bulkOptDelete">حذف المحددين</option>
             </select>
 
             <select id="bulkYearSelect" onchange="clearAlert('bulkAlert')"></select>
@@ -705,8 +471,8 @@
 
             <select id="bulkTargetCourseSelect" onchange="clearAlert('bulkAlert')" style="display:none; min-width:210px;"></select>
 
-            <button type="button" class="btn btn-primary btn-sm" id="applyBulkBtn" onclick="runActionWithButton(this, applyBulkStudentAction)">تنفيذ على المحددين</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="clearAlert('bulkAlert'); clearRosterSelection()">إلغاء التحديد</button>
+            <button type="button" class="btn btn-primary btn-sm" id="applyBulkBtn" onclick="runActionWithButton(this, applyBulkStudentAction)" data-i18n="applyBulkBtn">تنفيذ على المحددين</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearAlert('bulkAlert'); clearRosterSelection()" data-i18n="clearSelectionBtn">إلغاء التحديد</button>
           </div>
         </div>
         <div id="bulkAlert" class="alert"></div>
@@ -729,7 +495,7 @@
               </tr>
             </thead>
             <tbody id="rosterBody">
-              <tr><td colspan="8" data-i18n="loading">جاري التحميل...</td></tr>
+              <tr><td colspan="9" data-i18n="loading">جاري التحميل...</td></tr>
             </tbody>
           </table>
         </div>
@@ -756,10 +522,10 @@
             <label for="stUid" data-i18n="rfidUidReqLabel">رقم كارت RFID (UID) *</label>
             <input type="text" id="stUid" />
             <div class="uid-enroll-row">
-              <button type="button" class="btn btn-ghost btn-sm" id="btnScanCardFromDevice" onclick="startDeviceCardScan()">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnScanCardFromDevice" onclick="startDeviceCardScan()" data-i18n="scanCardBtn">
                 قراءة كارت من الجهاز
               </button>
-              <button type="button" class="btn btn-danger btn-sm" id="btnCancelDeviceScan" style="display:none;" onclick="cancelDeviceCardScan()">
+              <button type="button" class="btn btn-danger btn-sm" id="btnCancelDeviceScan" style="display:none;" onclick="cancelDeviceCardScan()" data-i18n="cancelBtn">
                 إلغاء
               </button>
               <span id="cardScanStatusText" class="scan-status-text"></span>
@@ -781,7 +547,7 @@
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="bulkImportSection" data-i18n="studentSectionLabel">السكشن للمجموعة (اختياري)</label>
+            <label for="bulkImportSection" data-i18n="bulkSectionLabel">السكشن للمجموعة (اختياري)</label>
             <input type="text" id="bulkImportSection" list="sectionsDatalist" />
           </div>
         </div>
@@ -797,19 +563,19 @@
     <section id="tab-developer" class="tab-panel">
       <div class="card">
         <div class="card-header">
-          <h3>إضافة حساب دكتور جديد</h3>
+          <h3 data-i18n="createDocTitle">إضافة حساب دكتور جديد</h3>
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="newDocEmail">البريد الإلكتروني للدكتور</label>
+            <label for="newDocEmail" data-i18n="newDocEmailLabel">البريد الإلكتروني للدكتور</label>
             <input type="email" id="newDocEmail" />
           </div>
           <div class="field">
-            <label for="newDocPassword">كلمة المرور المبدئية (6 أحرف فأكثر)</label>
+            <label for="newDocPassword" data-i18n="newDocPassLabel">كلمة المرور المبدئية (6 أحرف فأكثر)</label>
             <input type="password" id="newDocPassword" />
           </div>
         </div>
-        <button type="button" class="btn btn-success" id="createDocBtn" onclick="runActionWithButton(this, createDoctorAuthAccount)">إنشاء حساب دكتور</button>
+        <button type="button" class="btn btn-success" id="createDocBtn" onclick="runActionWithButton(this, createDoctorAuthAccount)" data-i18n="createDocBtn">إنشاء حساب دكتور</button>
         <div id="docAuthAlert" class="alert"></div>
       </div>
 
@@ -820,41 +586,41 @@
           </div>
 
           <div class="field">
-            <label for="onlyDeptName">1. إضافة قسم جديد</label>
+            <label for="onlyDeptName" data-i18n="addDeptStepLabel">1. إضافة قسم جديد</label>
             <div style="display:flex; gap:8px;">
               <input type="text" id="onlyDeptName" />
-              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneDept)">إضافة قسم</button>
+              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneDept)" data-i18n="addDeptBtn">إضافة قسم</button>
             </div>
           </div>
 
           <hr style="border:0; border-top:1px dashed var(--border); margin:14px 0;" />
 
           <div class="field">
-            <label for="yearTargetDept">2. إضافة سنة دراسية جديدة على قسم</label>
+            <label for="yearTargetDept" data-i18n="addYearStepLabel">2. إضافة سنة دراسية جديدة على قسم</label>
             <select id="yearTargetDept" style="margin-bottom:8px;"></select>
             <div style="display:flex; gap:8px;">
               <input type="text" id="onlyYearName" />
-              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneYear)">إضافة سنة</button>
+              <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, addStandaloneYear)" data-i18n="addYearBtn">إضافة سنة</button>
             </div>
           </div>
 
           <hr style="border:0; border-top:1px dashed var(--border); margin:14px 0;" />
 
           <div class="field">
-            <label for="courseTargetDept">3. إضافة مادة وتحديد نوعها</label>
+            <label for="courseTargetDept" data-i18n="addCourseStepLabel">3. إضافة مادة وتحديد نوعها</label>
             <select id="courseTargetDept" onchange="syncCourseTargetYears()" style="margin-bottom:8px;"></select>
             <select id="courseTargetYear" style="margin-bottom:8px;"></select>
             <input type="text" id="newCourseName" style="margin-bottom:8px;" />
             <select id="newCourseType" onchange="toggleNewCourseSectionInput()" style="margin-bottom:8px;">
-              <option value="Lecture">محاضرة (Lecture)</option>
-              <option value="Section">سكشن (Section)</option>
+              <option value="Lecture" data-i18n="optLecture">محاضرة (Lecture)</option>
+              <option value="Section" data-i18n="optSection">سكشن (Section)</option>
             </select>
             <div id="newCourseSecWrap" style="display:none;">
-              <input type="text" id="newSectionName" />
+              <input type="text" id="newSectionName" data-i18n-placeholder="newSectionPlaceholder" placeholder="مثال: A1" />
             </div>
           </div>
 
-          <button type="button" class="btn btn-primary" style="width:100%;" onclick="runActionWithButton(this, addHierarchyItem)">إضافة المادة للهيكل</button>
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="runActionWithButton(this, addHierarchyItem)" data-i18n="addCourseBtn">إضافة المادة للهيكل</button>
           <div id="devStructAlert" class="alert"></div>
         </div>
 
@@ -883,8 +649,8 @@
             <input type="text" id="cfgKey" />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" onclick="runActionWithButton(this, saveSupabaseConfig)">حفظ إعدادات Supabase</button>
-            <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, resetSupabaseConfig)">استعادة الافتراضي</button>
+            <button type="button" class="btn btn-primary" onclick="runActionWithButton(this, saveSupabaseConfig)" data-i18n="saveSbBtn">حفظ إعدادات Supabase</button>
+            <button type="button" class="btn btn-ghost" onclick="runActionWithButton(this, resetSupabaseConfig)" data-i18n="resetSbBtn">استعادة الافتراضي</button>
           </div>
           <div id="sbAlert" class="alert"></div>
         </div>
@@ -913,14 +679,13 @@
     </section>
   </div>
 
-  <!-- نافذة تأكيد أو رفض مباشرة -->
   <div class="confirm-backdrop" id="confirmActionModal">
     <div class="confirm-box">
       <h3 id="confirmModalTitle" style="margin:0 0 8px; color:#fca5a5;">تأكيد الإجراء</h3>
       <p id="confirmModalText" style="margin:0 0 14px; font-size:13.5px; color:var(--muted); line-height:1.6;"></p>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
-        <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()">رفض / إلغاء</button>
-        <button type="button" class="btn btn-primary" id="confirmModalBtn">تأكيد</button>
+        <button type="button" class="btn btn-ghost" onclick="closeConfirmModal()" data-i18n="rejectCancelBtn">رفض / إلغاء</button>
+        <button type="button" class="btn btn-primary" id="confirmModalBtn" data-i18n="confirmBtn">تأكيد</button>
       </div>
     </div>
   </div>
@@ -928,31 +693,31 @@
   <div class="undo-bar" id="undoBar">
     <span id="undoText" style="font-size:13px;">تم الحذف.</span>
     <div style="display:flex; gap:8px;">
-      <button type="button" class="btn btn-success btn-sm" onclick="runActionWithButton(this, undoLastDelete)">تراجع / استرجاع</button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="hideUndoBar()">إخفاء</button>
+      <button type="button" class="btn btn-success btn-sm" onclick="runActionWithButton(this, undoLastDelete)" data-i18n="undoBtn">تراجع / استرجاع</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="hideUndoBar()" data-i18n="hideBtn">إخفاء</button>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = "https://yvrpgrwnxtlrxrtjavwq.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_JfNJ3RyR_syUq29oz9hXhQ_Y9UTODQo";
-    const DEV_EMAIL = "hoda01001924@gmail.com";
+    const SUPABASE_URL = "https://nhjggkzykvopiyklhbfx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_qB8NsqLSEj4W0_m0U1nYIA_0e86h31o";
+    const DEV_EMAIL = "mahmoud.abdo.dev@gei.edu.eg";
 
     const STORAGE_KEYS = {
-      lang: "gei_lang_v12",
-      sbUrl: "gei_sb_url_v12",
-      sbKey: "gei_sb_key_v12",
-      courses: "gei_courses_v12",
-      devices: "gei_devices_v12",
-      selCourseId: "gei_sel_course_v12",
-      selKind: "gei_sel_kind_v12",
-      selSection: "gei_sel_section_v12",
-      selDevice: "gei_sel_device_v12",
-      sessionName: "gei_session_name_v12",
-      openSessions: "gei_open_sessions_v12",
-      logSessionsMap: "gei_log_sessions_map_v12",
-      studentSectionsMap: "gei_student_sections_map_v12",
-      studentCoursesMap: "gei_student_courses_map_v12"
+      lang: "gei_att_lang_v1",
+      sbUrl: "gei_att_sb_url_v1",
+      sbKey: "gei_att_sb_key_v1",
+      courses: "gei_att_courses_v2",
+      devices: "gei_att_devices_v2",
+      selCourseId: "gei_att_sel_course_v2",
+      selKind: "gei_att_sel_kind_v2",
+      selSection: "gei_att_sel_section_v2",
+      selDevice: "gei_att_sel_device_v2",
+      sessionName: "gei_att_session_name_v2",
+      openSessions: "gei_att_open_sessions_v2",
+      logSessionsMap: "gei_att_log_sessions_map_v1",
+      studentSectionsMap: "gei_att_student_sections_map_v1",
+      studentCoursesMap: "gei_att_student_courses_map_v1"
     };
 
     const DEFAULT_COURSES = [
@@ -970,8 +735,27 @@
         appSubtitle: "Giza Engineering Institute",
         connected: "متصل بـ Supabase",
         dbWarn: "تنبيه في الاتصال بقاعدة البيانات",
+        installApp: "تثبيت التطبيق",
+        logoutBtn: "تسجيل خروج",
         refresh: "تحديث",
         exportCsv: "تصدير Excel",
+        loginTitle: "تسجيل دخول الدكتور / المطور",
+        emailLabel: "البريد الإلكتروني",
+        passwordLabel: "كلمة المرور",
+        loginBtn: "تسجيل الدخول",
+        forgotPasswordBtn: "نسيت كلمة المرور؟",
+        recoveryTitle: "تعيين كلمة مرور جديدة",
+        recoveryHint: "أدخل كلمة المرور الجديدة لحسابك (6 أحرف فأكثر).",
+        newPasswordLabel: "كلمة المرور الجديدة",
+        newPassword6Label: "كلمة المرور الجديدة (6 أحرف فأكثر)",
+        confirmNewPasswordLabel: "تأكيد كلمة المرور الجديدة",
+        saveNewPasswordBtn: "حفظ كلمة المرور الجديدة",
+        closeBtn: "إغلاق",
+        firstLoginTitle: "تغيير كلمة المرور المبدئية",
+        firstLoginBadge: "أول تسجيل دخول",
+        firstLoginHint: "تم إنشاء حسابك بكلمة مرور مبدئية من قِبل المطور. يمكنك تغييرها الآن لتأمين حسابك أو تخطي الخطوة مؤقتاً.",
+        changePasswordBtn: "تغيير كلمة المرور",
+        skipNowBtn: "تخطي الآن",
         chainTitle: "المسار الأكاديمي وتحديد الجلسة والجهاز",
         deptLabel: "1. القسم (Department)",
         yearLabel: "2. الفرقة الدراسية (Year)",
@@ -982,7 +766,7 @@
         sectionNameSelectLabel: "اسم السكشن (Section)",
         deviceSelectLabel: "جهاز الـ ESP المستخدم",
         sessionNameLabel: "اسم / رقم الجلسة الحالية (يحدده الدكتور أو المطور)",
-        savedSessionsLabel: "اختيار جلسة سابقة (تفتح بإذنك فقط)",
+        savedSessionsLabel: "استكمال جلسة سابقة / مقفولة",
         statStudents: "طلاب هذا القسم والفرقة والمادة",
         statLogs: "حضور هذه الجلسة",
         statToday: "حضور اليوم في الجلسة",
@@ -994,6 +778,7 @@
         rfidUidLabel: "رقم كارت RFID (UID) أو كود الطالب",
         recordBtn: "تسجيل الحضور الآن",
         sessionControlTitle: "التحكم الآمن في الجلسة الحالية",
+        sessionControlHint: "الجلسة لا تُفتح تلقائياً؛ أي فتح لجلسة أو بدء جلسة جديدة يتطلب تأكيداً صريحاً لحماية الحضور.",
         newSessionBtn: "بدء جلسة جديدة",
         openSessionBtn: "فتح / استكمال الجلسة",
         closeSessionBtn: "إغلاق الجلسة",
@@ -1009,30 +794,179 @@
         colAttCount: "حالة الجلسة",
         colTotalCourseAtt: "إجمالي حضور المسار",
         colActions: "إجراءات",
-        rosterTitle: "سجل الطلاب",
+        rosterTitle: "سجل الطلاب (حسب القسم والفرقة والمادة والسكشن)",
         selectAll: "تحديد الكل",
+        bulkOptYear: "تغيير السنة الدراسية",
+        bulkOptSection: "تعيين / تغيير السكشن",
+        bulkOptCourse: "إضافة لمادة أخرى",
+        bulkOptDelete: "حذف المحددين",
+        applyBulkBtn: "تنفيذ على المحددين",
+        clearSelectionBtn: "إلغاء التحديد",
         addStudentTitle: "إضافة طالب جديد للقسم والفرقة والمادة الحالية",
         editStudentTitle: "تعديل بيانات الطالب",
         cancelEdit: "إلغاء التعديل",
         studentNameLabel: "اسم الطالب الكامل *",
         studentCodeLabel: "الكود الجامعي",
         rfidUidReqLabel: "رقم كارت RFID (UID) *",
+        scanCardBtn: "قراءة كارت من الجهاز",
+        cancelBtn: "إلغاء",
         studentSectionLabel: "السكشن (مثال: A1)",
         saveStudentBtn: "حفظ بيانات الطالب",
         bulkImportTitle: "إضافة مجموعة طلاب دفعة واحدة",
+        bulkSectionLabel: "السكشن للمجموعة (اختياري)",
         bulkImportLabel: "الاسم، الكود، رقم الـ ID / الكارت (كل طالب في سطر: الاسم, الكود, RFID ID)",
         bulkImportBtn: "إضافة المجموعة الآن",
+        createDocTitle: "إضافة حساب دكتور جديد",
+        newDocEmailLabel: "البريد الإلكتروني للدكتور",
+        newDocPassLabel: "كلمة المرور المبدئية (6 أحرف فأكثر)",
+        createDocBtn: "إنشاء حساب دكتور",
         structTitle: "إدارة الهيكل",
+        addDeptStepLabel: "1. إضافة قسم جديد",
+        addDeptBtn: "إضافة قسم",
+        addYearStepLabel: "2. إضافة سنة دراسية جديدة على قسم",
+        addYearBtn: "إضافة سنة",
+        addCourseStepLabel: "3. إضافة مادة وتحديد نوعها",
+        newSectionPlaceholder: "مثال: A1",
+        addCourseBtn: "إضافة المادة للهيكل",
         devicesTitle: "إدارة أجهزة ESP",
         newDeviceLabel: "إضافة جهاز ESP جديد",
         addBtn: "إضافة",
+        saveSbBtn: "حفظ إعدادات Supabase",
+        resetSbBtn: "استعادة الافتراضي",
         pathsListTitle: "المسارات والسكاشن الحالية",
         sectionsCol: "السكاشن المتاحة",
+        confirmDefaultTitle: "تأكيد الإجراء",
+        confirmDefaultBtn: "تأكيد",
+        confirmDeleteTitle: "تأكيد الحذف",
+        confirmDeleteBtn: "تأكيد الحذف",
+        rejectCancelBtn: "رفض / إلغاء",
+        confirmBtn: "تأكيد",
+        undoDefaultText: "تم الحذف.",
+        undoBtn: "تراجع / استرجاع",
+        hideBtn: "إخفاء",
         loading: "جاري التحميل...",
         noLogs: "لا توجد سجلات حضور لهذه الجلسة بعد.",
         noStudents: "لا يوجد طلاب مسجلون في هذا القسم وهذه الفرقة وهذه المادة بعد.",
+        savingProgress: "جاري الحفظ...",
+        updatingProgress: "جاري التحديث...",
+        loggingInProgress: "جاري الدخول...",
         roleNames: { student: "طالب", staff: "دكتور / معيد", developer: "مطور" },
-        locale: "ar-EG"
+        locale: "ar-EG",
+        msgs: {
+          currentModePrefix: "الوضع الحالي: ",
+          scanCancelled: "تم إلغاء وضع القراءة وإعادة الجهاز لوضع الحضور.",
+          scanStaffRequired: "يجب تسجيل الدخول كدكتور أو مطور لاستخدام قراءة الكارت من الجهاز.",
+          waitingScan: (dev) => `بانتظار تمرير الكارت على (${dev})...`,
+          cardCaptured: (uid) => `تم التقاط الكارت: ${uid}`,
+          realtimeFailed: "تعذر الاتصال بـ Realtime، حاول مرة أخرى.",
+          scanTimedOut: "انتهى وقت الانتظار (45 ثانية) ورجع الجهاز لوضع الحضور.",
+          scanEnableFailed: "تعذر تفعيل وضع القراءة من الجهاز.",
+          passTooShort: "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.",
+          passMismatch: "كلمتا المرور غير متطابقتين.",
+          updatePassFailed: (m) => `تعذر تحديث كلمة المرور: ${m}`,
+          updatePassSuccess: "تم تغيير كلمة المرور بنجاح.",
+          enterEmailForgot: "اكتب البريد الإلكتروني أولاً ثم اضغط على (نسيت كلمة المرور؟).",
+          resetLinkFailed: (m) => `تعذر إرسال رابط الاستعادة: ${m}`,
+          resetLinkSent: (email) => `تم إرسال رابط استعادة كلمة المرور إلى (${email}). افتح الرابط من بريدك لتعيين كلمة مرور جديدة.`,
+          setNewPassFailed: (m) => `تعذر تعيين كلمة المرور الجديدة: ${m}`,
+          setNewPassSuccess: "تم تعيين كلمة المرور الجديدة بنجاح.",
+          enterEmailAndPass: "من فضلك أدخل البريد الإلكتروني وكلمة المرور.",
+          loginFailed: (m) => `فشل تسجيل الدخول: ${m}`,
+          devOnlyPerm: "هذه الصلاحية متاحة لحساب المطور فقط.",
+          invalidDocCreds: "أدخل إيميل صحيح وكلمة مرور 6 أحرف فأكثر.",
+          docCreated: (email) => `تم إنشاء حساب الدكتور (${email}) مع إتاحة تغيير كلمة المرور عند أول تسجيل دخول.`,
+          deletedPrefix: (lbl) => `تم الحذف: ${lbl}`,
+          sessionOpenSuffix: " (مفتوحة)",
+          sessionClosedSuffix: " (مغلقة - تحتاج فتح)",
+          sessionSelectedClosed: (sName) => `تم تحديد الجلسة (${sName}) وهي مغلقة لحين تأكيد فتحها يدوياً.`,
+          newSessionTitle: "تأكيد بدء جلسة جديدة",
+          newSessionMsg: (nextName) => `سيتم إنشاء الجلسة (${nextName}) في وضع (مغلقة) لحماية التسجيل. لن تبدأ تسجيل الحضور إلا بعد الضغط على (فتح / استكمال الجلسة).`,
+          newSessionConfirm: "تأكيد بدء الجلسة",
+          sessionPreparedClosed: (sName) => `تم تجهيز الجلسة (${sName}) وهي مغلقة حالياً. اضغط (فتح / استكمال الجلسة) عند جاهزية البدء.`,
+          openSessionTitle: "تأكيد فتح الجلسة لتسجيل الحضور",
+          openSessionMsg: (sName, course, dev) => `هل تريد فتح الجلسة (${sName}) للمادة (${course}) على الجهاز (${dev})؟`,
+          openSessionConfirm: "تأكيد فتح الجلسة",
+          sectionLabelShort: "سكشن",
+          lectureLabelShort: "محاضرة",
+          sessionOpenBadge: "الجلسة مفتوحة",
+          sessionClosedBadge: "الجلسة مغلقة",
+          timesUnit: "مرة",
+          presentBadge: "حاضر (1/1)",
+          notRecordedBadge: "لم يسجل بعد",
+          markPresentBtn: "تسجيل حضور",
+          editBtn: "تعديل",
+          deleteBtn: "حذف",
+          selectedCount: (n) => `تم تحديد ${n} طالب`,
+          selectAtLeastOne: "اختر طالباً واحداً على الأقل أولاً.",
+          bulkYearUpdated: (count, yr) => `تم تحديث السنة الدراسية لـ ${count} طالب إلى (${yr}).`,
+          selectSectionFirst: "حدد أو اكتب اسم السكشن أولاً.",
+          bulkSectionAssigned: (sec, count) => `تم تعيين السكشن (${sec}) لـ ${count} طالب.`,
+          selectTargetCourseFirst: "اختر المادة المستهدفة أولاً.",
+          bulkCourseAdded: (added, course, already) => `تمت إضافة ${added} طالب إلى مادة (${course}) من غير أي تكرار للكارت${already ? ` (${already} مسجل مسبقاً في المادة)` : ""}.`,
+          confirmBulkDelete: (count) => `هل أنت متأكد من حذف ${count} طالب محدد؟`,
+          bulkDeleted: (count) => `تم حذف ${count} طالب.`,
+          unregisteredStudent: "غير مسجل",
+          recordedBadge: "مسجل (1)",
+          sessionOpenedMsg: (sName) => `تم فتح / استكمال الجلسة (${sName}).`,
+          sessionClosedMsg: (sName) => `تم إغلاق الجلسة (${sName}) ولن تفتح تلقائياً.`,
+          sessionCurrentlyClosed: "الجلسة مغلقة حاليًا، اضغط (فتح / استكمال الجلسة) وأكّد الفتح أولًا.",
+          enterUidOrCode: "أدخل رقم الكارت أو كود الطالب.",
+          studentNotRegistered: "رقم الكارت أو الكود غير مسجل في قاعدة بيانات الطلاب.",
+          studentWrongScope: (name) => `الطالب (${name}) غير تابع لهذا القسم أو الفرقة أو المادة.`,
+          unassignedSection: "غير محدد",
+          studentWrongSection: (name, stSec, selSec) => `الطالب (${name}) سكشنه (${stSec}) ومرفوض في سكشن (${selSec}).`,
+          alreadyRecordedInSession: (name, sName) => `الطالب (${name}) مسجل بالفعل في جلسة (${sName}) (مسموح مرة واحدة فقط بالجلسة).`,
+          confirmDeleteLog: (idOrUid) => `هل أنت متأكد من حذف سجل الحضور (${idOrUid})؟`,
+          deleteDbFailed: (m) => `تعذر الحذف من قاعدة البيانات: ${m}`,
+          deleteLogSuccess: "تم حذف سجل الحضور بنجاح.",
+          undoLogLabel: (idOrUid) => `سجل حضور (${idOrUid})`,
+          nameAndUidRequired: "اسم الطالب ورقم الكارت مطلوبان.",
+          studentUpdated: "تم تحديث بيانات الطالب.",
+          studentAdded: "تمت إضافة الطالب للقسم والفرقة والمادة بنجاح.",
+          enterBulkDataFirst: "أدخل بيانات الطلاب أولاً (الاسم، الكود، رقم الكارت/ID).",
+          checkBulkLines: "تأكد من كتابة الاسم ورقم الكارت/ID بشكل صحيح في كل سطر.",
+          bulkImportedSuccess: (count) => `تمت إضافة ${count} طالب بنجاح.`,
+          confirmDeleteStudent: (name, code) => `هل أنت متأكد من حذف الطالب "${name}" (كود: ${code})؟`,
+          undoStudentLabel: (lbl) => `الطالب (${lbl})`,
+          enterDeptFirst: "اكتب اسم القسم أولًا.",
+          deptAddedSuccess: (dept) => `تمت إضافة القسم "${dept}" بنجاح.`,
+          selectDeptAndYear: "اختر القسم واكتب السنة الدراسية.",
+          yearAddedSuccess: (yr, dept) => `تمت إضافة "${yr}" للقسم "${dept}".`,
+          selectDeptYearCourse: "اختر القسم والسنة وأدخل اسم المادة.",
+          courseAddedSuccess: (course, kindType) => `تمت إضافة المادة "${course}" كـ ${kindType === "Section" ? "سكشن" : "محاضرة"}.`,
+          deviceAddedSuccess: (dev) => `تمت إضافة الجهاز ${dev}.`,
+          keepAtLeastOneDevice: "يجب الإبقاء على Device 1 على الأقل.",
+          confirmDeleteDevice: (dev) => `هل أنت متأكد من حذف الجهاز "${dev}"؟`,
+          undoDeviceLabel: (dev) => `الجهاز (${dev})`,
+          selectCourseBtn: "تحديد",
+          keepAtLeastOneCourse: "يجب الإبقاء على مادة واحدة على الأقل.",
+          confirmDeleteCourse: (course, dept) => `هل أنت متأكد من حذف المادة/المسار "${course}" من قسم "${dept}"؟`,
+          undoCourseLabel: (course) => `المسار (${course})`,
+          enterUrlAndKey: "يرجى إدخال الرابط والمفتاح معًا.",
+          sbSavedSuccess: "تم حفظ إعدادات Supabase وتحديث الاتصال.",
+          sbResetSuccess: "تمت استعادة الإعدادات الافتراضية.",
+          noLogsToExport: "لا توجد سجلات حضور لتصديرها في هذه الجلسة.",
+          excelLibFailed: "تعذر تحميل مكتبة Excel، تأكد من الاتصال بالإنترنت.",
+          exportSheetName: "سجل حضور الجلسة",
+          exportCols: {
+            dept: "القسم (Department)",
+            year: "الفرقة (Year)",
+            course: "المادة (Course)",
+            mode: "النوع (Mode)",
+            section: "السكشن (Section)",
+            session: "الجلسة (Session)",
+            device: "الجهاز (Device)",
+            studentName: "اسم الطالب (Student Name)",
+            code: "الكود (Student Code)",
+            studentSection: "سكشن الطالب (Student Section)",
+            status: "حالة الجلسة",
+            totalAtt: "إجمالي حضور المسار",
+            timestamp: "الوقت والتاريخ (Timestamp)"
+          },
+          exportModeSection: "سكشن (Section)",
+          exportModeLecture: "محاضرة (Lecture)",
+          exportStatusRecorded: "مسجل (1)"
+        }
       },
       en: {
         docTitle: "Smart Attendance System | Giza Engineering Institute (GEI)",
@@ -1040,8 +974,27 @@
         appSubtitle: "Giza Engineering Institute",
         connected: "Connected to Supabase",
         dbWarn: "Database connection warning",
+        installApp: "Install App",
+        logoutBtn: "Logout",
         refresh: "Refresh",
         exportCsv: "Export Excel",
+        loginTitle: "Doctor / Developer Login",
+        emailLabel: "Email Address",
+        passwordLabel: "Password",
+        loginBtn: "Sign In",
+        forgotPasswordBtn: "Forgot Password?",
+        recoveryTitle: "Set New Password",
+        recoveryHint: "Enter a new password for your account (6 characters or more).",
+        newPasswordLabel: "New Password",
+        newPassword6Label: "New Password (6+ characters)",
+        confirmNewPasswordLabel: "Confirm New Password",
+        saveNewPasswordBtn: "Save New Password",
+        closeBtn: "Close",
+        firstLoginTitle: "Change Initial Password",
+        firstLoginBadge: "First Login",
+        firstLoginHint: "Your account was created with a temporary password by the developer. Change it now to secure your account or skip for now.",
+        changePasswordBtn: "Change Password",
+        skipNowBtn: "Skip for Now",
         chainTitle: "Academic Path, Session & ESP Device",
         deptLabel: "1. Department",
         yearLabel: "2. Year",
@@ -1052,7 +1005,7 @@
         sectionNameSelectLabel: "Section Name",
         deviceSelectLabel: "Active ESP Device",
         sessionNameLabel: "Current Session Name / # (Set by Doctor or Developer)",
-        savedSessionsLabel: "Select Saved Session (Manual Open Required)",
+        savedSessionsLabel: "Resume Previous / Closed Session",
         statStudents: "Students in Dept, Year & Course",
         statLogs: "Session Attendance",
         statToday: "Today's Session Logs",
@@ -1064,6 +1017,7 @@
         rfidUidLabel: "RFID Card UID or Student Code",
         recordBtn: "Record Attendance Now",
         sessionControlTitle: "Secure Session Control",
+        sessionControlHint: "Sessions do not open automatically; opening a session or starting a new one requires explicit confirmation to protect attendance.",
         newSessionBtn: "Start New Session",
         openSessionBtn: "Open / Resume Session",
         closeSessionBtn: "Close Session",
@@ -1079,30 +1033,179 @@
         colAttCount: "Session Status",
         colTotalCourseAtt: "Total Course Attendance",
         colActions: "Actions",
-        rosterTitle: "Student Roster",
+        rosterTitle: "Student Roster (by Dept, Year, Course & Section)",
         selectAll: "Select All",
+        bulkOptYear: "Change Academic Year",
+        bulkOptSection: "Assign / Change Section",
+        bulkOptCourse: "Add to Another Course",
+        bulkOptDelete: "Delete Selected",
+        applyBulkBtn: "Apply to Selected",
+        clearSelectionBtn: "Clear Selection",
         addStudentTitle: "Add Student to Current Dept, Year & Course",
         editStudentTitle: "Edit Student Details",
         cancelEdit: "Cancel Edit",
         studentNameLabel: "Full Student Name *",
         studentCodeLabel: "Student ID / Code",
         rfidUidReqLabel: "RFID Card UID *",
+        scanCardBtn: "Scan Card from Device",
+        cancelBtn: "Cancel",
         studentSectionLabel: "Section (e.g. A1)",
         saveStudentBtn: "Save Student",
         bulkImportTitle: "Bulk Add Students",
+        bulkSectionLabel: "Group Section (Optional)",
         bulkImportLabel: "Name, Code, RFID ID (one student per line: Name, Code, RFID ID)",
         bulkImportBtn: "Import Students Now",
+        createDocTitle: "Create New Doctor Account",
+        newDocEmailLabel: "Doctor Email Address",
+        newDocPassLabel: "Initial Password (6+ characters)",
+        createDocBtn: "Create Doctor Account",
         structTitle: "Manage Structure",
+        addDeptStepLabel: "1. Add New Department",
+        addDeptBtn: "Add Department",
+        addYearStepLabel: "2. Add Academic Year to Department",
+        addYearBtn: "Add Year",
+        addCourseStepLabel: "3. Add Course & Select Type",
+        newSectionPlaceholder: "e.g. A1",
+        addCourseBtn: "Add Course to Structure",
         devicesTitle: "ESP Devices Management",
         newDeviceLabel: "Add New ESP Device",
         addBtn: "Add",
+        saveSbBtn: "Save Supabase Settings",
+        resetSbBtn: "Restore Default",
         pathsListTitle: "Existing Courses & Sections",
         sectionsCol: "Available Sections",
+        confirmDefaultTitle: "Confirm Action",
+        confirmDefaultBtn: "Confirm",
+        confirmDeleteTitle: "Confirm Deletion",
+        confirmDeleteBtn: "Confirm Delete",
+        rejectCancelBtn: "Reject / Cancel",
+        confirmBtn: "Confirm",
+        undoDefaultText: "Deleted.",
+        undoBtn: "Undo / Restore",
+        hideBtn: "Hide",
         loading: "Loading...",
         noLogs: "No attendance logs for this session yet.",
         noStudents: "No students registered in this department, year, and course yet.",
+        savingProgress: "Saving...",
+        updatingProgress: "Updating...",
+        loggingInProgress: "Signing in...",
         roleNames: { student: "Student", staff: "Doctor / TA", developer: "Developer" },
-        locale: "en-US"
+        locale: "en-US",
+        msgs: {
+          currentModePrefix: "Current Mode: ",
+          scanCancelled: "Card scan cancelled and device returned to attendance mode.",
+          scanStaffRequired: "Doctor/TA or Developer login is required to scan a card from the device.",
+          waitingScan: (dev) => `Waiting for card scan on (${dev})...`,
+          cardCaptured: (uid) => `Card captured: ${uid}`,
+          realtimeFailed: "Realtime connection failed, please try again.",
+          scanTimedOut: "Timed out (45s); device returned to attendance mode.",
+          scanEnableFailed: "Could not enable device card scan mode.",
+          passTooShort: "New password must be at least 6 characters.",
+          passMismatch: "Passwords do not match.",
+          updatePassFailed: (m) => `Failed to update password: ${m}`,
+          updatePassSuccess: "Password changed successfully.",
+          enterEmailForgot: "Enter your email first, then click (Forgot Password?).",
+          resetLinkFailed: (m) => `Failed to send reset link: ${m}`,
+          resetLinkSent: (email) => `Password reset link sent to (${email}). Open the link in your inbox to set a new password.`,
+          setNewPassFailed: (m) => `Failed to set new password: ${m}`,
+          setNewPassSuccess: "New password set successfully.",
+          enterEmailAndPass: "Please enter both email and password.",
+          loginFailed: (m) => `Sign-in failed: ${m}`,
+          devOnlyPerm: "This action is restricted to the Developer account only.",
+          invalidDocCreds: "Enter a valid email and a password of 6+ characters.",
+          docCreated: (email) => `Doctor account created for (${email}) with password change enabled on first sign-in.`,
+          deletedPrefix: (lbl) => `Deleted: ${lbl}`,
+          sessionOpenSuffix: " (Open)",
+          sessionClosedSuffix: " (Closed - Manual Open Required)",
+          sessionSelectedClosed: (sName) => `Session (${sName}) selected and is closed until manually opened.`,
+          newSessionTitle: "Confirm Starting New Session",
+          newSessionMsg: (nextName) => `Session (${nextName}) will be created as (Closed) to protect attendance. Recording will not start until you click (Open / Resume Session).`,
+          newSessionConfirm: "Confirm Start Session",
+          sessionPreparedClosed: (sName) => `Session (${sName}) is prepared and currently closed. Click (Open / Resume Session) when ready to start.`,
+          openSessionTitle: "Confirm Opening Session",
+          openSessionMsg: (sName, course, dev) => `Open session (${sName}) for course (${course}) on device (${dev})?`,
+          openSessionConfirm: "Confirm Open Session",
+          sectionLabelShort: "Section",
+          lectureLabelShort: "Lecture",
+          sessionOpenBadge: "Session Open",
+          sessionClosedBadge: "Session Closed",
+          timesUnit: "times",
+          presentBadge: "Present (1/1)",
+          notRecordedBadge: "Not Recorded",
+          markPresentBtn: "Mark Present",
+          editBtn: "Edit",
+          deleteBtn: "Delete",
+          selectedCount: (n) => `${n} selected`,
+          selectAtLeastOne: "Select at least one student first.",
+          bulkYearUpdated: (count, yr) => `Updated academic year for ${count} student(s) to (${yr}).`,
+          selectSectionFirst: "Select or enter a section name first.",
+          bulkSectionAssigned: (sec, count) => `Assigned section (${sec}) to ${count} student(s).`,
+          selectTargetCourseFirst: "Select the target course first.",
+          bulkCourseAdded: (added, course, already) => `Added ${added} student(s) to course (${course}) without card duplicates${already ? ` (${already} already enrolled in course)` : ""}.`,
+          confirmBulkDelete: (count) => `Are you sure you want to delete ${count} selected student(s)?`,
+          bulkDeleted: (count) => `Deleted ${count} student(s).`,
+          unregisteredStudent: "Unregistered",
+          recordedBadge: "Recorded (1)",
+          sessionOpenedMsg: (sName) => `Session (${sName}) opened/resumed.`,
+          sessionClosedMsg: (sName) => `Session (${sName}) closed and will not reopen automatically.`,
+          sessionCurrentlyClosed: "Session is currently closed. Click (Open / Resume Session) and confirm first.",
+          enterUidOrCode: "Enter RFID card UID or student code.",
+          studentNotRegistered: "Card UID or student code is not registered in the student database.",
+          studentWrongScope: (name) => `Student (${name}) does not belong to this department, year, or course.`,
+          unassignedSection: "Unassigned",
+          studentWrongSection: (name, stSec, selSec) => `Student (${name}) belongs to section (${stSec}) and is rejected in section (${selSec}).`,
+          alreadyRecordedInSession: (name, sName) => `Student (${name}) is already recorded in session (${sName}) (allowed once per session).`,
+          confirmDeleteLog: (idOrUid) => `Are you sure you want to delete attendance log (${idOrUid})?`,
+          deleteDbFailed: (m) => `Failed to delete from database: ${m}`,
+          deleteLogSuccess: "Attendance log deleted successfully.",
+          undoLogLabel: (idOrUid) => `Attendance log (${idOrUid})`,
+          nameAndUidRequired: "Student name and RFID UID are required.",
+          studentUpdated: "Student details updated.",
+          studentAdded: "Student added to current department, year, and course.",
+          enterBulkDataFirst: "Enter student data first (Name, Code, RFID ID/Card).",
+          checkBulkLines: "Make sure each line includes a valid Name and RFID ID/Card.",
+          bulkImportedSuccess: (count) => `Imported ${count} student(s) successfully.`,
+          confirmDeleteStudent: (name, code) => `Are you sure you want to delete student "${name}" (Code: ${code})?`,
+          undoStudentLabel: (lbl) => `Student (${lbl})`,
+          enterDeptFirst: "Enter a department name first.",
+          deptAddedSuccess: (dept) => `Department "${dept}" added successfully.`,
+          selectDeptAndYear: "Select a department and enter the academic year.",
+          yearAddedSuccess: (yr, dept) => `Added "${yr}" to department "${dept}".`,
+          selectDeptYearCourse: "Select department, year, and enter course name.",
+          courseAddedSuccess: (course, kindType) => `Added course "${course}" as ${kindType === "Section" ? "Section" : "Lecture"}.`,
+          deviceAddedSuccess: (dev) => `Device ${dev} added.`,
+          keepAtLeastOneDevice: "At least Device 1 must remain.",
+          confirmDeleteDevice: (dev) => `Are you sure you want to delete device "${dev}"?`,
+          undoDeviceLabel: (dev) => `Device (${dev})`,
+          selectCourseBtn: "Select",
+          keepAtLeastOneCourse: "At least one course must remain.",
+          confirmDeleteCourse: (course, dept) => `Are you sure you want to delete course/path "${course}" from department "${dept}"?`,
+          undoCourseLabel: (course) => `Path (${course})`,
+          enterUrlAndKey: "Please enter both Project URL and Publishable Key.",
+          sbSavedSuccess: "Supabase settings saved and connection updated.",
+          sbResetSuccess: "Default Supabase settings restored.",
+          noLogsToExport: "No attendance logs to export for this session.",
+          excelLibFailed: "Failed to load Excel library. Check your internet connection.",
+          exportSheetName: "Session Attendance Log",
+          exportCols: {
+            dept: "Department",
+            year: "Year",
+            course: "Course",
+            mode: "Mode",
+            section: "Section",
+            session: "Session",
+            device: "Device",
+            studentName: "Student Name",
+            code: "Student Code",
+            studentSection: "Student Section",
+            status: "Session Status",
+            totalAtt: "Total Course Attendance",
+            timestamp: "Timestamp"
+          },
+          exportModeSection: "Section",
+          exportModeLecture: "Lecture",
+          exportStatusRecorded: "Recorded (1)"
+        }
       }
     };
 
@@ -1266,7 +1369,19 @@
     }
 
     function t(key) {
-      return I18N[lang][key];
+      if (I18N[lang] && Object.prototype.hasOwnProperty.call(I18N[lang], key)) {
+        return I18N[lang][key];
+      }
+      if (I18N.ar && Object.prototype.hasOwnProperty.call(I18N.ar, key)) {
+        return I18N.ar[key];
+      }
+      return key;
+    }
+
+    function msg(key, ...args) {
+      const bundle = (I18N[lang] && I18N[lang].msgs) || I18N.ar.msgs;
+      const val = Object.prototype.hasOwnProperty.call(bundle, key) ? bundle[key] : I18N.ar.msgs[key];
+      return typeof val === "function" ? val(...args) : (val ?? key);
     }
 
     function normalizeSessionName(val) {
@@ -1278,297 +1393,245 @@
       return openSessions.includes(buildSessionKeyWithName(targetName));
     }
 
-    let isSyncingCloud = false;
+    function buildSessionKeyWithName(targetName = sessionName) {
+      const c = getActiveCourse();
+      if (!c) return "";
+      const cleanSession = normalizeSessionName(targetName);
+      return selKind === "Section"
+        ? `${c.id}__Section__${selSection}__${selDevice}__${cleanSession}`
+        : `${c.id}__Lecture__${selDevice}__${cleanSession}`;
+    }
 
-    function writeLocalConfigCache() {
+    function getSessionScopeTag(c) {
+      const cleanSession = normalizeSessionName(sessionName);
+      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
+      return `${c.dept} | ${c.year} | ${c.course} - ${part} [${cleanSession}]`;
+    }
+
+    function extractSessionLabelFromTag(tag) {
+      const match = String(tag || "").match(/\[([^\]]+)\]\s*$/);
+      return match ? match[1].trim() : "Session 1";
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.lang, lang);
       localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(courses));
       localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(devices));
       localStorage.setItem(STORAGE_KEYS.selCourseId, selCourseId);
       localStorage.setItem(STORAGE_KEYS.selKind, selKind);
       localStorage.setItem(STORAGE_KEYS.selSection, selSection);
       localStorage.setItem(STORAGE_KEYS.selDevice, selDevice);
-      localStorage.setItem(STORAGE_KEYS.sessionName, sessionName);
+      localStorage.setItem(STORAGE_KEYS.sessionName, normalizeSessionName(sessionName));
       localStorage.setItem(STORAGE_KEYS.openSessions, JSON.stringify(openSessions));
       localStorage.setItem(STORAGE_KEYS.logSessionsMap, JSON.stringify(logSessionsMap));
       localStorage.setItem(STORAGE_KEYS.studentSectionsMap, JSON.stringify(studentSectionsMap));
       localStorage.setItem(STORAGE_KEYS.studentCoursesMap, JSON.stringify(studentCoursesMap));
     }
 
-    async function pushSettingsToCloud() {
-      if (!currentAuthUser || isSyncingCloud) return;
-      try {
-        const activeCourseObj = getActiveCourse();
-        const isOpen = isSessionCurrentlyOpen();
-        const payload = {
-          id: "main_config",
-          data: {
-            courses,
-            devices,
-            selCourseId,
-            selKind,
-            selSection,
-            selDevice,
-            sessionName: normalizeSessionName(sessionName),
-            activeSessionTag: isOpen && activeCourseObj ? getSessionScopeTag(activeCourseObj) : "",
-            sessionIsOpen: isOpen,
-            openSessions,
-            logSessionsMap,
-            studentSectionsMap,
-            studentCoursesMap
-          },
-          updated_at: new Date().toISOString()
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function encodeStudentMeta(dept, year, course, section) {
+      const cleanSec = String(section || "").trim();
+      const secPart = cleanSec ? ` | Sec:${cleanSec}` : "";
+      return `[META: ${dept} | ${year} | ${course}${secPart}]`;
+    }
+
+    function parseStudentMeta(st) {
+      const rawNotes = String(st?.notes || st?.note || st?.meta || "");
+      const m = rawNotes.match(/\[META:\s*([^|\]]+)\|\s*([^|\]]+)\|\s*([^\]|]+)(?:\|\s*Sec:([^\]]+))?\]/i);
+      if (m) {
+        return {
+          dept: m[1].trim(),
+          year: m[2].trim(),
+          course: m[3].trim(),
+          section: (m[4] || "").trim()
         };
-        const { error } = await clientSb
-          .from("system_settings")
-          .upsert(payload, { onConflict: "id" });
-        if (error) {
-          console.warn("Cloud settings sync warning:", error.message);
-        }
-      } catch (e) {
-        console.warn("Cloud settings sync error:", e);
       }
+      return { dept: "", year: "", course: "", section: "" };
     }
 
-    function applyCloudSettingsPayload(d) {
-      if (!d || typeof d !== "object") return;
-      if (Array.isArray(d.courses) && d.courses.length) courses = d.courses;
-      if (Array.isArray(d.devices) && d.devices.length) devices = d.devices;
-      if (typeof d.selCourseId === "string" && d.selCourseId) selCourseId = d.selCourseId;
-      if (d.selKind === "Lecture" || d.selKind === "Section") selKind = d.selKind;
-      if (typeof d.selSection === "string") selSection = d.selSection;
-      if (typeof d.selDevice === "string" && d.selDevice) selDevice = d.selDevice;
-      if (typeof d.sessionName === "string") sessionName = normalizeSessionName(d.sessionName);
-      openSessions = Array.isArray(d.openSessions) ? d.openSessions : [];
-      logSessionsMap = (d.logSessionsMap && typeof d.logSessionsMap === "object" && !Array.isArray(d.logSessionsMap))
-        ? { ...d.logSessionsMap }
-        : {};
-      studentSectionsMap = (d.studentSectionsMap && typeof d.studentSectionsMap === "object" && !Array.isArray(d.studentSectionsMap))
-        ? { ...d.studentSectionsMap }
-        : {};
-      studentCoursesMap = (d.studentCoursesMap && typeof d.studentCoursesMap === "object" && !Array.isArray(d.studentCoursesMap))
-        ? { ...d.studentCoursesMap }
-        : {};
-      writeLocalConfigCache();
-    }
-
-    async function syncSettingsFromCloud() {
-      if (!currentAuthUser) return;
-      isSyncingCloud = true;
-      try {
-        const { data, error } = await clientSb
-          .from("system_settings")
-          .select("data")
-          .eq("id", "main_config")
-          .maybeSingle();
-        if (!error && data?.data) applyCloudSettingsPayload(data.data);
-      } finally {
-        isSyncingCloud = false;
+    function getStudentSection(st) {
+      if (st && st.id != null && studentSectionsMap[st.id]) {
+        return String(studentSectionsMap[st.id]).trim();
       }
+      const meta = parseStudentMeta(st);
+      if (meta.section) return meta.section;
+      return String(st?.section || st?.sec || "").trim();
     }
 
-    function unsubscribeSettingsRealtime() {
-      if (settingsChannel) {
-        clientSb.removeChannel(settingsChannel);
-        settingsChannel = null;
-      }
+    function formatDateTime(val) {
+      if (!val) return "-";
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return d.toLocaleString(t("locale"), {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
     }
 
-    function subscribeSettingsRealtime() {
-      unsubscribeSettingsRealtime();
-      if (!currentAuthUser) return;
-      settingsChannel = clientSb
-        .channel("gei-system-settings-sync")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "system_settings", filter: "id=eq.main_config" },
-          async (payload) => {
-            if (!currentAuthUser || isSyncingCloud) return;
-            const nextData = payload?.new?.data;
-            if (!nextData) return;
-            isSyncingCloud = true;
-            try {
-              applyCloudSettingsPayload(nextData);
-              renderSelectors();
-              if (role === "developer") {
-                populateStructureSelectors();
-                renderPathsTable();
-                renderDevicesUI();
-              }
-              await Promise.all([fetchStudents(), fetchLogs()]);
-              renderCurrentPathView();
-            } finally {
-              isSyncingCloud = false;
-            }
-          }
-        )
-        .subscribe();
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEYS.lang, lang);
-      writeLocalConfigCache();
-      pushSettingsToCloud();
-    }
-
-    function updateCardScanUi(waiting, message, color = "var(--muted)") {
-      const scanBtn = document.getElementById("btnScanCardFromDevice");
-      const cancelBtn = document.getElementById("btnCancelDeviceScan");
-      const statusEl = document.getElementById("cardScanStatusText");
-      if (scanBtn) scanBtn.disabled = waiting;
-      if (cancelBtn) cancelBtn.style.display = waiting ? "" : "none";
-      if (statusEl) {
-        statusEl.textContent = message || "";
-        statusEl.style.color = color;
-      }
-    }
-
-    async function cleanupCardScanSession(resetServerMode = false) {
-      isWaitingCardEnroll = false;
-      if (cardEnrollTimer) {
-        clearTimeout(cardEnrollTimer);
-        cardEnrollTimer = null;
-      }
-      if (cardEnrollChannel) {
-        try {
-          await clientSb.removeChannel(cardEnrollChannel);
-        } catch (_) {}
-        cardEnrollChannel = null;
-      }
-      if (resetServerMode && currentAuthUser) {
-        try {
-          await clientSb
-            .from("system_settings")
-            .update({ scan_mode: "attendance" })
-            .eq("id", "main_config");
-        } catch (_) {}
-      }
-    }
-
-    async function cancelDeviceCardScan() {
-      await cleanupCardScanSession(true);
-      updateCardScanUi(false, lang === "ar" ? "تم إلغاء وضع القراءة وإعادة الجهاز لوضع الحضور." : "Card scan cancelled.", "var(--muted)");
-    }
-
-    async function startDeviceCardScan() {
-      if (!currentAuthUser || (role !== "staff" && role !== "developer")) {
-        showAlert("stAlert", "err", lang === "ar" ? "يجب تسجيل الدخول كدكتور أو مطور لاستخدام قراءة الكارت من الجهاز." : "Staff/Developer login required.");
-        return;
-      }
-      if (isWaitingCardEnroll) return;
-
-      await cleanupCardScanSession(false);
-      isWaitingCardEnroll = true;
-      updateCardScanUi(
-        true,
-        lang === "ar" ? `بانتظار تمرير الكارت على (${selDevice})...` : `Waiting for card scan on (${selDevice})...`,
-        "#7dd3fc"
-      );
-
-      try {
-        const { error } = await clientSb
-          .from("system_settings")
-          .update({
-            scan_mode: "scan_only",
-            last_scanned_uid: null,
-            last_scanned_device: selDevice || null
-          })
-          .eq("id", "main_config");
-
-        if (error) throw error;
-
-        cardEnrollChannel = clientSb
-          .channel("gei-card-uid-enroll-" + Date.now())
-          .on(
-            "postgres_changes",
-            {
-              event: "UPDATE",
-              schema: "public",
-              table: "system_settings",
-              filter: "id=eq.main_config"
-            },
-            async (payload) => {
-              if (!isWaitingCardEnroll) return;
-              const rawUid = payload?.new?.last_scanned_uid;
-              if (!rawUid || !String(rawUid).trim()) return;
-
-              const cleanUid = String(rawUid).trim().toUpperCase();
-              const uidInput = document.getElementById("stUid");
-              if (uidInput) {
-                uidInput.value = cleanUid;
-                uidInput.focus();
-                uidInput.dispatchEvent(new Event("input", { bubbles: true }));
-                uidInput.dispatchEvent(new Event("change", { bubbles: true }));
-              }
-
-              await cleanupCardScanSession(false);
-              updateCardScanUi(
-                false,
-                lang === "ar" ? `تم التقاط الكارت: ${cleanUid}` : `Card captured: ${cleanUid}`,
-                "#6ee7b7"
-              );
-            }
-          )
-          .subscribe((status) => {
-            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-              cleanupCardScanSession(true).then(() => {
-                updateCardScanUi(
-                  false,
-                  lang === "ar" ? "تعذر الاتصال بـ Realtime، حاول مرة أخرى." : "Realtime connection failed.",
-                  "#fca5a5"
-                );
-              });
-            }
-          });
-
-        cardEnrollTimer = setTimeout(async () => {
-          if (!isWaitingCardEnroll) return;
-          await cleanupCardScanSession(true);
-          updateCardScanUi(
-            false,
-            lang === "ar" ? "انتهى وقت الانتظار (45 ثانية) ورجع الجهاز لوضع الحضور." : "Timed out (45s), device returned to attendance mode.",
-            "var(--muted)"
-          );
-        }, 45000);
-      } catch (err) {
-        console.error("Card scan error:", err);
-        await cleanupCardScanSession(true);
-        updateCardScanUi(
-          false,
-          lang === "ar" ? "تعذر تفعيل وضع القراءة من الجهاز." : "Could not enable device card scan mode.",
-          "#fca5a5"
-        );
-      }
-    }
-
-    async function runActionWithButton(btn, fn, busyLabel) {
-      if (!btn || btn.dataset.running === "1") return await fn();
-      btn.dataset.running = "1";
-      const origHtml = btn.innerHTML;
-      const origDisabled = btn.disabled;
+    async function runActionWithButton(btn, fn, loadingText = null) {
+      if (!btn || btn.dataset.busy === "1") return await fn();
+      const effectiveLoadingText = loadingText || t("savingProgress");
+      btn.dataset.busy = "1";
+      const prevHtml = btn.innerHTML;
+      const prevDisabled = btn.disabled;
       btn.disabled = true;
-      btn.classList.add("is-busy");
-      btn.classList.remove("is-error-shake");
-      if (busyLabel) btn.textContent = busyLabel;
+      btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${esc(effectiveLoadingText)}</span>`;
       try {
         return await fn();
-      } catch (err) {
-        btn.classList.add("is-error-shake");
-        setTimeout(() => btn.classList.remove("is-error-shake"), 350);
-        throw err;
       } finally {
-        btn.disabled = origDisabled;
-        btn.classList.remove("is-busy");
-        btn.innerHTML = origHtml;
-        delete btn.dataset.running;
+        btn.innerHTML = prevHtml;
+        btn.disabled = prevDisabled;
+        delete btn.dataset.busy;
       }
     }
 
     function triggerButtonErrorFeedback(btn) {
       if (!btn) return;
-      btn.disabled = false;
-      btn.classList.remove("is-busy");
+      btn.classList.remove("is-error-shake");
+      void btn.offsetWidth;
       btn.classList.add("is-error-shake");
       setTimeout(() => btn.classList.remove("is-error-shake"), 350);
+    }
+
+    function updateCardScanUi(active, text = "", color = "var(--muted)") {
+      const scanBtn = document.getElementById("btnScanCardFromDevice");
+      const cancelBtn = document.getElementById("btnCancelDeviceScan");
+      const statusEl = document.getElementById("cardScanStatusText");
+      const uidInput = document.getElementById("stUid");
+      if (scanBtn) scanBtn.disabled = active;
+      if (cancelBtn) cancelBtn.style.display = active ? "" : "none";
+      if (uidInput) uidInput.readOnly = active;
+      if (statusEl) {
+        statusEl.textContent = text;
+        statusEl.style.color = color;
+      }
+    }
+
+    async function cleanupCardScanSession(sendCancelToDevice = false) {
+      if (cardEnrollTimer) {
+        clearTimeout(cardEnrollTimer);
+        cardEnrollTimer = null;
+      }
+      if (cardEnrollChannel) {
+        try { await clientSb.removeChannel(cardEnrollChannel); } catch (_) {}
+        cardEnrollChannel = null;
+      }
+      if (sendCancelToDevice && isWaitingCardEnroll) {
+        try {
+          await clientSb.channel("gei-device-enroll").send({
+            type: "broadcast",
+            event: "enroll_mode",
+            payload: { action: "cancel", device_id: selDevice, ts: Date.now() }
+          });
+        } catch (_) {}
+      }
+      isWaitingCardEnroll = false;
+    }
+
+    async function cancelDeviceCardScan() {
+      await cleanupCardScanSession(true);
+      updateCardScanUi(false, msg("scanCancelled"), "var(--muted)");
+    }
+
+    async function startDeviceCardScan() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      if (!isStaffOrDev) {
+        showAlert("stAlert", "err", msg("scanStaffRequired"));
+        return;
+      }
+
+      await cleanupCardScanSession(false);
+      isWaitingCardEnroll = true;
+      const targetDevice = selDevice || "Device 1";
+
+      updateCardScanUi(
+        true,
+        msg("waitingScan", targetDevice),
+        "#93c5fd"
+      );
+
+      try {
+        const channelName = `gei-enroll-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const ch = clientSb.channel(channelName, {
+          config: { broadcast: { ack: true } }
+        });
+
+        ch.on("broadcast", { event: "card_scanned" }, async (payload) => {
+          if (!isWaitingCardEnroll) return;
+          const data = payload?.payload || payload || {};
+          const dev = String(data.device_id || data.device || "").trim();
+          const uid = String(data.card_uid || data.uid || "").trim().toUpperCase();
+          if (!uid) return;
+          if (dev && targetDevice && dev.toLowerCase() !== targetDevice.toLowerCase()) return;
+
+          await cleanupCardScanSession(false);
+          const uidInput = document.getElementById("stUid");
+          if (uidInput) {
+            uidInput.value = uid;
+            uidInput.dispatchEvent(new Event("input", { bubbles: true }));
+            uidInput.focus();
+          }
+          updateCardScanUi(false, msg("cardCaptured", uid), "#6ee7b7");
+        });
+
+        ch.subscribe(async (status) => {
+          if (!isWaitingCardEnroll) return;
+          if (status === "SUBSCRIBED") {
+            cardEnrollChannel = ch;
+            await ch.send({
+              type: "broadcast",
+              event: "enroll_mode",
+              payload: { action: "start", device_id: targetDevice, ts: Date.now() }
+            });
+
+            cardEnrollTimer = setTimeout(async () => {
+              if (!isWaitingCardEnroll) return;
+              await cleanupCardScanSession(true);
+              updateCardScanUi(false, msg("scanTimedOut"), "#fcd34d");
+            }, 45000);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            await cleanupCardScanSession(false);
+            updateCardScanUi(false, msg("realtimeFailed"), "#fca5a5");
+          }
+        });
+      } catch (_) {
+        await cleanupCardScanSession(false);
+        updateCardScanUi(false, msg("scanEnableFailed"), "#fca5a5");
+      }
+    }
+
+    function syncFirstLoginPasswordPrompt() {
+      const card = document.getElementById("firstLoginPasswordCard");
+      if (!card) return;
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      const mustChange = Boolean(
+        isStaffOrDev &&
+        role === "staff" &&
+        currentAuthUser?.user_metadata?.force_password_change === true
+      );
+      card.style.display = mustChange ? "" : "none";
+    }
+
+    function showRecoveryPasswordCard() {
+      const card = document.getElementById("recoveryPasswordCard");
+      if (!card) return;
+      card.style.display = "";
+      clearAlert("recoveryAlert");
+      const p1 = document.getElementById("recoveryNewPassword");
+      const p2 = document.getElementById("recoveryConfirmPassword");
+      if (p1) { p1.value = ""; p1.focus(); }
+      if (p2) p2.value = "";
+    }
+
+    function dismissRecoveryPasswordCard() {
+      const card = document.getElementById("recoveryPasswordCard");
+      if (card) card.style.display = "none";
+      clearAlert("recoveryAlert");
     }
 
     function applyLanguage() {
@@ -1576,12 +1639,7 @@
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
       document.title = t("docTitle");
       document.getElementById("langBtn").textContent = lang === "ar" ? "English" : "العربية";
-      const installBtn = document.getElementById("installAppBtn");
-      if (installBtn) installBtn.textContent = lang === "ar" ? "تثبيت التطبيق" : "Install App";
-      const scanCardBtn = document.getElementById("btnScanCardFromDevice");
-      if (scanCardBtn) scanCardBtn.textContent = lang === "ar" ? "قراءة كارت من الجهاز" : "Scan Card from Device";
-      const cancelScanBtn = document.getElementById("btnCancelDeviceScan");
-      if (cancelScanBtn) cancelScanBtn.textContent = lang === "ar" ? "إلغاء" : "Cancel";
+
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
         if (typeof I18N[lang][k] === "string") el.textContent = I18N[lang][k];
@@ -1590,6 +1648,12 @@
         const k = el.getAttribute("data-i18n-placeholder");
         if (typeof I18N[lang][k] === "string") el.placeholder = I18N[lang][k];
       });
+
+      const scanBtn = document.getElementById("btnScanCardFromDevice");
+      const cancelBtn = document.getElementById("btnCancelDeviceScan");
+      if (scanBtn) scanBtn.textContent = t("scanCardBtn");
+      if (cancelBtn) cancelBtn.textContent = t("cancelBtn");
+
       applyRoleUI();
       renderSelectors();
       renderDevicesUI();
@@ -1602,57 +1666,44 @@
       applyLanguage();
     }
 
-    function syncFirstLoginPasswordPrompt() {
-      const card = document.getElementById("firstLoginPasswordCard");
-      if (!card) return;
-      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
-      const needsChange = Boolean(currentAuthUser?.user_metadata?.force_password_change);
-      card.style.display = (isStaffOrDev && needsChange) ? "" : "none";
-    }
-
-    function skipFirstLoginPasswordChange() {
-      const card = document.getElementById("firstLoginPasswordCard");
-      if (card) card.style.display = "none";
-      clearAlert("firstPassAlert");
-    }
-
     async function updateFirstLoginPassword() {
       const btn = document.getElementById("saveFirstPassBtn");
-      const passEl = document.getElementById("firstLoginNewPassword");
-      const confirmEl = document.getElementById("firstLoginConfirmPassword");
-      const newPassword = passEl.value || "";
-      const confirmPassword = confirmEl.value || "";
+      const p1 = document.getElementById("firstLoginNewPassword").value || "";
+      const p2 = document.getElementById("firstLoginConfirmPassword").value || "";
+      clearAlert("firstPassAlert");
 
-      if (newPassword.length < 6) {
-        showAlert("firstPassAlert", "err", "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.");
+      if (p1.length < 6) {
+        showAlert("firstPassAlert", "err", msg("passTooShort"));
         triggerButtonErrorFeedback(btn);
         return;
       }
-      if (newPassword !== confirmPassword) {
-        showAlert("firstPassAlert", "err", "كلمتا المرور غير متطابقتين.");
+      if (p1 !== p2) {
+        showAlert("firstPassAlert", "err", msg("passMismatch"));
         triggerButtonErrorFeedback(btn);
         return;
       }
 
       await runActionWithButton(btn, async () => {
         const { data, error } = await clientSb.auth.updateUser({
-          password: newPassword,
+          password: p1,
           data: { force_password_change: false }
         });
         if (error) {
-          showAlert("firstPassAlert", "err", "تعذر تحديث كلمة المرور: " + error.message);
+          showAlert("firstPassAlert", "err", msg("updatePassFailed", error.message));
           triggerButtonErrorFeedback(btn);
           return;
         }
         if (data?.user) currentAuthUser = data.user;
-        passEl.value = "";
-        confirmEl.value = "";
-        showAlert("firstPassAlert", "ok", "تم تغيير كلمة المرور بنجاح.");
-        setTimeout(() => {
-          clearAlert("firstPassAlert");
-          syncFirstLoginPasswordPrompt();
-        }, 1200);
-      }, "جاري الحفظ...");
+        document.getElementById("firstLoginNewPassword").value = "";
+        document.getElementById("firstLoginConfirmPassword").value = "";
+        syncFirstLoginPasswordPrompt();
+        showAlert("firstPassAlert", "ok", msg("updatePassSuccess"));
+      }, t("savingProgress"));
+    }
+
+    function skipFirstLoginPasswordChange() {
+      const card = document.getElementById("firstLoginPasswordCard");
+      if (card) card.style.display = "none";
     }
 
     async function sendPasswordResetEmail() {
@@ -1661,7 +1712,7 @@
       const email = (emailEl.value || "").trim();
 
       if (!email) {
-        showAlert("loginAlert", "warn", "اكتب البريد الإلكتروني أولاً ثم اضغط على (نسيت كلمة المرور؟).");
+        showAlert("loginAlert", "warn", msg("enterEmailForgot"));
         triggerButtonErrorFeedback(btn);
         emailEl.focus();
         return;
@@ -1673,62 +1724,50 @@
       });
 
       if (error) {
-        showAlert("loginAlert", "err", "تعذر إرسال رابط الاستعادة: " + error.message);
+        showAlert("loginAlert", "err", msg("resetLinkFailed", error.message));
         triggerButtonErrorFeedback(btn);
         return;
       }
 
-      showAlert("loginAlert", "ok", `تم إرسال رابط استعادة كلمة المرور إلى (${email}). افتح الرابط من بريدك لتعيين كلمة مرور جديدة.`);
-    }
-
-    function dismissRecoveryPasswordCard() {
-      const card = document.getElementById("recoveryPasswordCard");
-      if (card) card.style.display = "none";
-      document.getElementById("recoveryNewPassword").value = "";
-      document.getElementById("recoveryConfirmPassword").value = "";
-      clearAlert("recoveryAlert");
+      showAlert("loginAlert", "ok", msg("resetLinkSent", email));
     }
 
     async function completePasswordRecovery() {
       const btn = document.getElementById("saveRecoveryPassBtn");
-      const passEl = document.getElementById("recoveryNewPassword");
-      const confirmEl = document.getElementById("recoveryConfirmPassword");
-      const newPassword = passEl.value || "";
-      const confirmPassword = confirmEl.value || "";
+      const p1 = document.getElementById("recoveryNewPassword").value || "";
+      const p2 = document.getElementById("recoveryConfirmPassword").value || "";
+      clearAlert("recoveryAlert");
 
-      if (newPassword.length < 6) {
-        showAlert("recoveryAlert", "err", "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.");
+      if (p1.length < 6) {
+        showAlert("recoveryAlert", "err", msg("passTooShort"));
         triggerButtonErrorFeedback(btn);
         return;
       }
-      if (newPassword !== confirmPassword) {
-        showAlert("recoveryAlert", "err", "كلمتا المرور غير متطابقتين.");
+      if (p1 !== p2) {
+        showAlert("recoveryAlert", "err", msg("passMismatch"));
         triggerButtonErrorFeedback(btn);
         return;
       }
 
       await runActionWithButton(btn, async () => {
         const { data, error } = await clientSb.auth.updateUser({
-          password: newPassword,
+          password: p1,
           data: { force_password_change: false }
         });
         if (error) {
-          showAlert("recoveryAlert", "err", "تعذر تعيين كلمة المرور الجديدة: " + error.message);
+          showAlert("recoveryAlert", "err", msg("setNewPassFailed", error.message));
           triggerButtonErrorFeedback(btn);
           return;
         }
         if (data?.user) currentAuthUser = data.user;
-        passEl.value = "";
-        confirmEl.value = "";
-        showAlert("recoveryAlert", "ok", "تم تعيين كلمة المرور الجديدة بنجاح.");
-        syncFirstLoginPasswordPrompt();
+        showAlert("recoveryAlert", "ok", msg("setNewPassSuccess"));
         setTimeout(() => dismissRecoveryPasswordCard(), 1200);
-      }, "جاري التحديث...");
+      }, t("updatingProgress"));
     }
 
     function applyRoleUI() {
       const emailSuffix = currentAuthUser?.email ? ` (${currentAuthUser.email})` : "";
-      const label = (lang === "ar" ? `الوضع الحالي: ${t("roleNames")[role]}` : `Current Mode: ${t("roleNames")[role]}`) + emailSuffix;
+      const label = `${msg("currentModePrefix")}${t("roleNames")[role]}${emailSuffix}`;
       document.getElementById("roleBadge").textContent = label;
       const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
       const isDev = Boolean(currentAuthUser) && role === "developer";
@@ -1775,14 +1814,14 @@
       const email = (emailEl.value || "").trim();
       const password = passwordEl.value || "";
       if (!email || !password) {
-        showAlert("loginAlert", "err", "من فضلك أدخل البريد الإلكتروني وكلمة المرور.");
+        showAlert("loginAlert", "err", msg("enterEmailAndPass"));
         triggerButtonErrorFeedback(btn);
         return;
       }
       await runActionWithButton(btn, async () => {
         const { data, error } = await clientSb.auth.signInWithPassword({ email, password });
         if (error) {
-          showAlert("loginAlert", "err", "فشل تسجيل الدخول: " + error.message);
+          showAlert("loginAlert", "err", msg("loginFailed", error.message));
           triggerButtonErrorFeedback(btn);
           passwordEl.focus();
           return;
@@ -1794,7 +1833,7 @@
         applyRoleUI();
         subscribeSettingsRealtime();
         await refreshAll();
-      }, "جاري الدخول...");
+      }, t("loggingInProgress"));
     }
 
     async function logoutAuthSession() {
@@ -1811,13 +1850,13 @@
 
     async function createDoctorAuthAccount() {
       if (role !== "developer" || !currentAuthUser) {
-        showAlert("docAuthAlert", "err", "هذه الصلاحية متاحة لحساب المطور فقط.");
+        showAlert("docAuthAlert", "err", msg("devOnlyPerm"));
         return;
       }
       const email = document.getElementById("newDocEmail").value.trim();
       const password = document.getElementById("newDocPassword").value;
       if (!email || password.length < 6) {
-        showAlert("docAuthAlert", "err", "أدخل إيميل صحيح وكلمة مرور 6 أحرف فأكثر.");
+        showAlert("docAuthAlert", "err", msg("invalidDocCreds"));
         return;
       }
       const { error } = await authCreatorClient.auth.signUp({
@@ -1835,14 +1874,14 @@
       }
       document.getElementById("newDocEmail").value = "";
       document.getElementById("newDocPassword").value = "";
-      showAlert("docAuthAlert", "ok", `تم إنشاء حساب الدكتور (${email}) مع إتاحة تغيير كلمة المرور عند أول تسجيل دخول.`);
+      showAlert("docAuthAlert", "ok", msg("docCreated", email));
     }
 
-    function showAlert(id, type, msg) {
+    function showAlert(id, type, text) {
       const el = document.getElementById(id);
       if (!el) return;
       el.className = `alert show ${type}`;
-      el.textContent = msg;
+      el.textContent = text;
     }
 
     function clearAlert(id) {
@@ -1853,19 +1892,19 @@
     }
 
     function openConfirmModal({
-      title = "تأكيد الإجراء",
+      title = null,
       message = "",
-      confirmText = "تأكيد",
+      confirmText = null,
       confirmClass = "btn-danger",
       onConfirm
     }) {
       pendingConfirmAction = onConfirm;
-      document.getElementById("confirmModalTitle").textContent = title;
+      document.getElementById("confirmModalTitle").textContent = title || t("confirmDefaultTitle");
       document.getElementById("confirmModalText").textContent = message;
 
       const btn = document.getElementById("confirmModalBtn");
       btn.className = `btn ${confirmClass}`;
-      btn.textContent = confirmText;
+      btn.textContent = confirmText || t("confirmDefaultBtn");
 
       const modal = document.getElementById("confirmActionModal");
       modal.style.display = "flex";
@@ -1884,9 +1923,9 @@
 
     function askDeleteConfirmation(message, onConfirm) {
       openConfirmModal({
-        title: "تأكيد الحذف",
+        title: t("confirmDeleteTitle"),
         message,
-        confirmText: "تأكيد الحذف",
+        confirmText: t("confirmDeleteBtn"),
         confirmClass: "btn-danger",
         onConfirm
       });
@@ -1894,7 +1933,7 @@
 
     function showUndoBar(label, restoreFn) {
       lastDeletedRecord = { label, restoreFn };
-      document.getElementById("undoText").textContent = `تم الحذف: ${label}`;
+      document.getElementById("undoText").textContent = msg("deletedPrefix", label);
       document.getElementById("undoBar").style.display = "flex";
       clearTimeout(undoTimer);
       undoTimer = setTimeout(() => hideUndoBar(), 15000);
@@ -1977,9 +2016,7 @@
       const current = normalizeSessionName(sessionName);
       sel.innerHTML = list.map(name => {
         const isOpen = openSessions.includes(buildSessionKeyWithName(name));
-        const suffix = isOpen
-          ? (lang === "ar" ? " (مفتوحة)" : " (Open)")
-          : (lang === "ar" ? " (مغلقة - تحتاج فتح)" : " (Closed)");
+        const suffix = isOpen ? msg("sessionOpenSuffix") : msg("sessionClosedSuffix");
         return `<option value="${esc(name)}">${esc(name)}${suffix}</option>`;
       }).join("");
       sel.value = list.includes(current) ? current : list[0];
@@ -1995,7 +2032,7 @@
       syncSavedSessionsDropdown();
       updateContextBanner();
       renderCurrentPathView();
-      showAlert("sessionAlert", "warn", `تم تحديد الجلسة (${sessionName}) وهي مغلقة لحين تأكيد فتحها يدوياً.`);
+      showAlert("sessionAlert", "warn", msg("sessionSelectedClosed", sessionName));
     }
 
     function renderSelectors() {
@@ -2106,146 +2143,90 @@
 
     function onKindChange() {
       selKind = document.getElementById("selKind").value;
-      saveState();
+      selectedStudentIds.clear();
+      clearAlert("bulkAlert");
       renderSelectors();
       renderCurrentPathView();
     }
 
     function onSessionSetupChange() {
-      selSection = document.getElementById("selSectionName").value;
-      selDevice = document.getElementById("selDevice").value;
-      saveState();
+      const secEl = document.getElementById("selSectionName");
+      const devEl = document.getElementById("selDevice");
+      if (secEl && secEl.value) selSection = secEl.value;
+      if (devEl && devEl.value) selDevice = devEl.value;
+      selectedStudentIds.clear();
+      clearAlert("bulkAlert");
       syncSavedSessionsDropdown();
+      syncBulkControls(getActiveCourse());
+      saveState();
       updateContextBanner();
       renderCurrentPathView();
     }
 
     function onSessionNameInputChange() {
       const inp = document.getElementById("selSessionName");
-      sessionName = normalizeSessionName(inp ? inp.value : sessionName);
-      if (inp) inp.value = sessionName;
-      saveState();
+      if (!inp) return;
+      sessionName = normalizeSessionName(inp.value);
+      inp.value = sessionName;
       syncSavedSessionsDropdown();
+      saveState();
       updateContextBanner();
       renderCurrentPathView();
     }
 
     function requestStartNextSession() {
-      const current = normalizeSessionName(sessionName);
-      const match = current.match(/^(.*?)(\d+)$/);
-      let nextName = "Session 2";
-      if (match) {
-        const prefix = (match[1] || "Session ").trim();
-        const nextNum = parseInt(match[2], 10) + 1;
-        nextName = `${prefix} ${nextNum}`;
-      } else {
-        nextName = `${current} - 2`;
-      }
+      const c = getActiveCourse();
+      if (!c) return;
+      const currentNumMatch = normalizeSessionName(sessionName).match(/(\d+)\s*$/);
+      const nextNum = currentNumMatch ? Number(currentNumMatch[1]) + 1 : 2;
+      const nextName = `Session ${nextNum}`;
 
       openConfirmModal({
-        title: "تأكيد بدء جلسة جديدة",
-        message: `سيتم إنشاء الجلسة (${nextName}) في وضع (مغلقة) لحماية التسجيل. لن تبدأ تسجيل الحضور إلا بعد الضغط على (فتح / استكمال الجلسة).`,
-        confirmText: "تأكيد بدء الجلسة",
+        title: msg("newSessionTitle"),
+        message: msg("newSessionMsg", nextName),
+        confirmText: msg("newSessionConfirm"),
         confirmClass: "btn-primary",
-        onConfirm: () => {
+        onConfirm: async () => {
           sessionName = nextName;
           const inp = document.getElementById("selSessionName");
           if (inp) inp.value = sessionName;
+          openSessions = openSessions.filter(k => k !== buildSessionKeyWithName(sessionName));
           saveState();
+          await persistSettingsToCloud();
           syncSavedSessionsDropdown();
           updateContextBanner();
           renderCurrentPathView();
-          showAlert("sessionAlert", "warn", `تم تجهيز الجلسة (${sessionName}) وهي مغلقة حالياً. اضغط (فتح / استكمال الجلسة) عند جاهزية البدء.`);
+          showAlert("sessionAlert", "warn", msg("sessionPreparedClosed", sessionName));
         }
       });
     }
 
     function requestOpenSession() {
-      const sName = normalizeSessionName(sessionName);
       const c = getActiveCourse();
+      if (!c) return;
+      const sName = normalizeSessionName(sessionName);
       openConfirmModal({
-        title: "تأكيد فتح الجلسة لتسجيل الحضور",
-        message: `هل تريد فتح الجلسة (${sName}) للمادة (${c?.course || ""}) على الجهاز (${selDevice})؟`,
-        confirmText: "تأكيد فتح الجلسة",
+        title: msg("openSessionTitle"),
+        message: msg("openSessionMsg", sName, c.course || "", selDevice),
+        confirmText: msg("openSessionConfirm"),
         confirmClass: "btn-success",
-        onConfirm: () => {
-          toggleSessionOpen(true);
+        onConfirm: async () => {
+          await toggleSessionOpen(true);
         }
       });
     }
 
-    function buildSessionKeyWithName(targetName) {
-      const c = getActiveCourse();
-      if (!c) return "default";
-      const sName = normalizeSessionName(targetName);
-      return selKind === "Section"
-        ? `${c.id}__Section__${selSection}__${selDevice}__${sName}`
-        : `${c.id}__Lecture__${selDevice}__${sName}`;
-    }
-
-    function getSessionKey() {
-      return buildSessionKeyWithName(sessionName);
-    }
-
-    function parseStudentMeta(st) {
-      const raw = String(st.section || "").trim();
-      let dept = "";
-      let year = "";
-      let course = "";
-      let secFromTag = "";
-
-      if (raw.includes(" | ")) {
-        const parts = raw.split(" | ");
-        dept = (parts[0] || "").trim();
-        year = (parts[1] || "").trim();
-        const tail = (parts[2] || "").trim();
-        if (tail.includes(" ::Sec:")) {
-          const [cPart, sPart] = tail.split(" ::Sec:");
-          course = (cPart || "").trim();
-          secFromTag = (sPart || "").trim();
-        } else {
-          course = tail;
-        }
-      } else if (raw.includes(" ::Sec:")) {
-        const [cPart, sPart] = raw.split(" ::Sec:");
-        course = (cPart || "").trim();
-        secFromTag = (sPart || "").trim();
-      } else {
-        course = raw;
-      }
-
-      const mappedSec = (studentSectionsMap[st.id] || "").trim();
-      const section = mappedSec || secFromTag || "";
-      return { dept, year, course, section };
-    }
-
-    function getStudentSection(st) {
-      return parseStudentMeta(st).section;
-    }
-
-    function buildStoredStudentScope(dept, year, courseName, section) {
-      const cleanCourse = String(courseName || "").trim();
-      const cleanSec = String(section || "").trim();
-      const tail = cleanSec ? `${cleanCourse} ::Sec:${cleanSec}` : cleanCourse;
-      return `${dept} | ${year} | ${tail}`;
-    }
-
-    function getSessionScopeTag(c) {
-      if (!c) return "General";
-      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
-      const sName = normalizeSessionName(sessionName);
-      return `${c.dept} | ${c.year} | ${c.course} - ${part} [${selDevice}] (${sName})`;
-    }
-
-    function extractSessionLabelFromTag(tag) {
-      const clean = String(tag || "").trim();
-      const match = clean.match(/\(([^()]+)\)\s*$/);
-      return match ? match[1].trim() : normalizeSessionName(sessionName);
+    function isLogInCurrentSession(log, c) {
+      if (!c) return false;
+      const tag = String(log.session_tag || log.section || "").trim();
+      const exactSession = getSessionScopeTag(c).trim();
+      return tag === exactSession;
     }
 
     function isLogInTrackAcrossSessions(log, c) {
       if (!c) return false;
       const tag = String(log.session_tag || log.section || "").trim();
+      if (!tag) return false;
       const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
       const expectedPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
       return tag.startsWith(expectedPrefix);
@@ -2273,8 +2254,8 @@
       const c = getActiveCourse();
       if (!c) return;
       const sessionPart = selKind === "Section"
-        ? `${lang === "ar" ? "سكشن" : "Section"}: ${selSection}`
-        : (lang === "ar" ? "محاضرة" : "Lecture");
+        ? `${msg("sectionLabelShort")}: ${selSection}`
+        : msg("lectureLabelShort");
 
       document.getElementById("contextText").textContent =
         `${c.dept}  ←  ${c.year}  ←  ${c.course}  ←  ${sessionPart}`;
@@ -2284,9 +2265,7 @@
 
       const isOpen = isSessionCurrentlyOpen();
       const badge = document.getElementById("sessionLockBadge");
-      badge.textContent = isOpen
-        ? (lang === "ar" ? "الجلسة مفتوحة" : "Session Open")
-        : (lang === "ar" ? "الجلسة مغلقة" : "Session Closed");
+      badge.textContent = isOpen ? msg("sessionOpenBadge") : msg("sessionClosedBadge");
       badge.style.background = isOpen ? "var(--success-bg)" : "var(--danger-bg)";
       badge.style.color = isOpen ? "#6ee7b7" : "#fca5a5";
     }
@@ -2449,305 +2428,301 @@
       document.getElementById("statToday").textContent = todayLogs.length;
       document.getElementById("statRate").textContent = `${rate}%`;
 
-      renderRosterTable(sessionStudents, sessionLogs, c);
-      renderAttendanceTable(sessionLogs, courseStudents);
-      if (role === "developer" && currentAuthUser) renderPathsTable();
-    }
-
-    function renderRosterTable(visibleStudents, sessionLogs, activeCourse) {
-      const tbody = document.getElementById("rosterBody");
       const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
-      const q = (document.getElementById("rosterSearch")?.value || "").trim().toLowerCase();
-
-      const attendedKeys = new Set();
-      (sessionLogs || []).forEach(l => {
-        if (l.student_id != null) attendedKeys.add(`ID:${l.student_id}`);
-        const uid = String(l.rfid_uid || "").trim().toUpperCase();
-        if (uid) attendedKeys.add(`UID:${uid}`);
+      const qRoster = (document.getElementById("rosterSearch")?.value || "").trim().toLowerCase();
+      const filteredRoster = sessionStudents.filter(s => {
+        if (!qRoster) return true;
+        const name = (s.full_name || s.name || "").toLowerCase();
+        const code = (s.student_code || s.code || "").toLowerCase();
+        const uid = (s.card_uid || s.rfid_uid || "").toLowerCase();
+        const sec = getStudentSection(s).toLowerCase();
+        return name.includes(qRoster) || code.includes(qRoster) || uid.includes(qRoster) || sec.includes(qRoster);
       });
 
-      const list = (visibleStudents || []).filter(s => {
-        if (!q) return true;
-        const name = String(s.full_name || s.name || "").toLowerCase();
-        const code = String(s.student_code || s.code || "").toLowerCase();
-        const sec = String(getStudentSection(s) || "").toLowerCase();
-        const uid = String(s.card_uid || s.rfid_uid || "").toLowerCase();
-        return name.includes(q) || code.includes(q) || sec.includes(q) || (isStaffOrDev && uid.includes(q));
-      });
+      const rosterBody = document.getElementById("rosterBody");
+      if (!filteredRoster.length) {
+        rosterBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">${esc(t("noStudents"))}</td></tr>`;
+      } else {
+        rosterBody.innerHTML = filteredRoster.map((s, idx) => {
+          const stUid = String(s.card_uid || s.rfid_uid || "").trim().toUpperCase();
+          const isAttendedInSession = sessionLogs.some(l =>
+            (l.student_id != null && String(l.student_id) === String(s.id)) ||
+            (stUid && String(l.rfid_uid || "").trim().toUpperCase() === stUid)
+          );
+          const totalTrackCount = computeStudentTrackAttendanceCount(s, c);
+          const totalBadge = `<span class="tag">${totalTrackCount} ${esc(msg("timesUnit"))}</span>`;
+          const statusBadge = isAttendedInSession
+            ? `<span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${esc(msg("presentBadge"))}</span>`
+            : `<span class="tag" style="background:rgba(148,163,184,0.14);color:#cbd5e1;">${esc(msg("notRecordedBadge"))}</span>`;
+          const checkedAttr = selectedStudentIds.has(String(s.id)) ? "checked" : "";
 
-      updateBulkBarUI(list);
-
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="${isStaffOrDev ? 9 : 6}">${t("noStudents")}</td></tr>`;
-        return;
+          return `
+            <tr>
+              <td class="staff-only">
+                <input type="checkbox" class="roster-row-cb" value="${esc(s.id)}" ${checkedAttr} onchange="toggleStudentSelection('${esc(s.id)}', this.checked)" />
+              </td>
+              <td>${idx + 1}</td>
+              <td><strong>${esc(s.full_name || s.name || "-")}</strong></td>
+              <td>${esc(s.student_code || s.code || "-")}</td>
+              <td>${esc(getStudentSection(s) || "-")}</td>
+              <td>${statusBadge}</td>
+              <td>${totalBadge}</td>
+              <td class="staff-only"><code>${esc(stUid || "-")}</code></td>
+              <td class="staff-only" style="white-space:nowrap;">
+                <button type="button" class="btn btn-ghost btn-sm" ${isAttendedInSession ? "disabled" : ""} onclick="quickMarkPresent('${esc(stUid)}')">${esc(msg("markPresentBtn"))}</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="startEditStudent('${esc(s.id)}')">${esc(msg("editBtn"))}</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudent('${esc(s.id)}')">${esc(msg("deleteBtn"))}</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
       }
 
-      tbody.innerHTML = list.map((s, i) => {
-        const sec = getStudentSection(s);
-        const checked = selectedStudentIds.has(String(s.id)) ? "checked" : "";
-        const stUid = String(s.card_uid || s.rfid_uid || "").trim().toUpperCase();
-        const isAttendedInSession =
-          (s.id != null && attendedKeys.has(`ID:${s.id}`)) ||
-          (stUid && attendedKeys.has(`UID:${stUid}`));
+      syncSelectAllCheckboxes(filteredRoster);
+      updateBulkBarUI();
 
-        const totalTrackCount = computeStudentTrackAttendanceCount(s, activeCourse);
-        const totalBadge = `<span class="tag">${totalTrackCount} ${lang === "ar" ? "مرة" : "times"}</span>`;
+      const qAtt = (document.getElementById("attSearch")?.value || "").trim().toLowerCase();
+      const filteredLogs = sessionLogs.filter(l => {
+        const st = allStudents.find(s => String(s.id) === String(l.student_id));
+        if (!qAtt) return true;
+        const name = (st?.full_name || st?.name || "").toLowerCase();
+        const code = (st?.student_code || st?.code || "").toLowerCase();
+        const uid = (l.rfid_uid || "").toLowerCase();
+        const dev = (l.device_id || "").toLowerCase();
+        return name.includes(qAtt) || code.includes(qAtt) || uid.includes(qAtt) || dev.includes(qAtt);
+      });
 
-        const statusBadge = isAttendedInSession
-          ? `<span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${lang === "ar" ? "حاضر (1/1)" : "Present (1/1)"}</span>`
-          : `<span class="tag" style="background:rgba(148,163,184,0.14);color:#cbd5e1;">${lang === "ar" ? "لم يسجل بعد" : "Not Recorded"}</span>`;
-
-        return `
-          <tr>
-            ${isStaffOrDev ? `<td><input type="checkbox" class="roster-row-cb" ${checked} onchange="toggleStudentSelection('${s.id}', this.checked)" /></td>` : ""}
-            <td>${i + 1}</td>
-            <td>
-              <strong>${esc(s.full_name || s.name || "-")}</strong>
-              ${sec ? renderSectionBadge(sec) : ""}
-            </td>
-            <td>${esc(s.student_code || s.code || "-")}</td>
-            <td>${sec ? renderSectionBadge(sec, "margin-inline-start:0;") : "-"}</td>
-            <td>${statusBadge}</td>
-            <td>${totalBadge}</td>
-            ${isStaffOrDev ? `<td><span class="uid-code">${esc(s.card_uid || s.rfid_uid || "-")}</span></td>` : ""}
-            ${isStaffOrDev ? `
-              <td>
-                <button type="button" class="btn btn-ghost btn-sm" ${isAttendedInSession ? "disabled" : ""} onclick="quickMarkPresent('${esc(s.card_uid || s.rfid_uid || "")}')">${lang === "ar" ? "تسجيل حضور" : "Mark Present"}</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="startEditStudent('${s.id}')">${lang === "ar" ? "تعديل" : "Edit"}</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
+      const attBody = document.getElementById("attendanceBody");
+      if (!filteredLogs.length) {
+        attBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">${esc(t("noLogs"))}</td></tr>`;
+      } else {
+        attBody.innerHTML = filteredLogs.map((l, idx) => {
+          const st = allStudents.find(s => String(s.id) === String(l.student_id));
+          const stName = st ? (st.full_name || st.name) : msg("unregisteredStudent");
+          const stCode = st ? (st.student_code || st.code || "-") : "-";
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${esc(stName)}</strong></td>
+              <td>${esc(stCode)}</td>
+              <td class="staff-only"><code>${esc(l.rfid_uid || "-")}</code></td>
+              <td class="staff-only"><span class="device-tag">${esc(l.device_id || selDevice)}</span></td>
+              <td><span class="tag">${esc(normalizeSessionName(sessionName))}</span></td>
+              <td>${esc(formatDateTime(l.created_at || l.scanned_at))}</td>
+              <td><span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${esc(msg("recordedBadge"))}</span></td>
+              <td class="staff-only">
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAttendanceLog('${esc(l.id)}')">${esc(msg("deleteBtn"))}</button>
               </td>
-            ` : ""}
-          </tr>
-        `;
-      }).join("");
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (isStaffOrDev && document.getElementById("tab-developer")?.classList.contains("active")) {
+        renderPathsTable();
+        renderDevicesUI();
+      }
     }
 
-    function toggleStudentSelection(id, isChecked) {
+    function syncSelectAllCheckboxes(visibleStudents) {
+      const headerCb = document.getElementById("headerSelectAllCb");
+      const barCb = document.getElementById("selectAllRosterCb");
+      const visibleIds = visibleStudents.map(s => String(s.id));
+      const allSelected = visibleIds.length > 0 && visibleIds.every(id => selectedStudentIds.has(id));
+      if (headerCb) headerCb.checked = allSelected;
+      if (barCb) barCb.checked = allSelected;
+    }
+
+    function toggleStudentSelection(id, checked) {
       const key = String(id);
-      if (isChecked) selectedStudentIds.add(key);
+      if (checked) selectedStudentIds.add(key);
       else selectedStudentIds.delete(key);
-      clearAlert("bulkAlert");
-      renderCurrentPathView();
+      updateBulkBarUI();
     }
 
-    function toggleSelectAllRoster(isChecked) {
-      const c = getActiveCourse();
-      const list = getActiveSessionStudents(c);
-      if (isChecked) list.forEach(s => selectedStudentIds.add(String(s.id)));
-      else list.forEach(s => selectedStudentIds.delete(String(s.id)));
-      clearAlert("bulkAlert");
-      renderCurrentPathView();
+    function toggleSelectAllRoster(checked) {
+      const checkboxes = document.querySelectorAll(".roster-row-cb");
+      checkboxes.forEach(cb => {
+        cb.checked = checked;
+        if (checked) selectedStudentIds.add(String(cb.value));
+        else selectedStudentIds.delete(String(cb.value));
+      });
+      updateBulkBarUI();
     }
 
     function clearRosterSelection() {
       selectedStudentIds.clear();
-      renderCurrentPathView();
+      document.querySelectorAll(".roster-row-cb").forEach(cb => { cb.checked = false; });
+      const headerCb = document.getElementById("headerSelectAllCb");
+      const barCb = document.getElementById("selectAllRosterCb");
+      if (headerCb) headerCb.checked = false;
+      if (barCb) barCb.checked = false;
+      updateBulkBarUI();
     }
 
-    function updateBulkBarUI(visibleList) {
+    function updateBulkBarUI() {
       const bar = document.getElementById("bulkActionsBar");
       const countText = document.getElementById("selectedCountText");
-      const topCb = document.getElementById("selectAllRosterCb");
-      const hdrCb = document.getElementById("headerSelectAllCb");
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
       const count = selectedStudentIds.size;
-      if (countText) countText.textContent = lang === "ar" ? `تم تحديد ${count} طالب` : `${count} selected`;
-      if (bar) bar.classList.toggle("show", count > 0);
-      const allVisibleSelected = visibleList.length > 0 && visibleList.every(s => selectedStudentIds.has(String(s.id)));
-      if (topCb) topCb.checked = allVisibleSelected;
-      if (hdrCb) hdrCb.checked = allVisibleSelected;
+      if (countText) countText.textContent = msg("selectedCount", count);
+      if (bar) bar.style.display = isStaffOrDev && count > 0 ? "flex" : "none";
+      onBulkActionTypeChange();
     }
 
     function onBulkActionTypeChange() {
-      const act = document.getElementById("bulkActionType").value;
-      document.getElementById("bulkYearSelect").style.display = act === "year" ? "" : "none";
-      document.getElementById("bulkSectionSelect").style.display = act === "section" ? "" : "none";
-      document.getElementById("bulkCustomSectionInput").style.display = act === "section" ? "" : "none";
-      document.getElementById("bulkTargetCourseSelect").style.display = act === "course" ? "" : "none";
+      const action = document.getElementById("bulkActionType")?.value || "year";
+      const yearSel = document.getElementById("bulkYearSelect");
+      const secSel = document.getElementById("bulkSectionSelect");
+      const customSecInp = document.getElementById("bulkCustomSectionInput");
+      const courseSel = document.getElementById("bulkTargetCourseSelect");
+      const applyBtn = document.getElementById("applyBulkBtn");
+
+      if (yearSel) yearSel.style.display = action === "year" ? "" : "none";
+      if (secSel) secSel.style.display = action === "section" ? "" : "none";
+      if (customSecInp) customSecInp.style.display = action === "section" ? "" : "none";
+      if (courseSel) courseSel.style.display = action === "course" ? "" : "none";
+
+      if (applyBtn) {
+        applyBtn.className = action === "delete" ? "btn btn-danger btn-sm" : "btn btn-primary btn-sm";
+      }
     }
 
     async function applyBulkStudentAction() {
-      clearAlert("bulkAlert");
       const ids = [...selectedStudentIds];
       if (!ids.length) {
-        showAlert("bulkAlert", "warn", "اختر طالباً واحداً على الأقل أولاً.");
+        showAlert("bulkAlert", "warn", msg("selectAtLeastOne"));
         return;
       }
-      const act = document.getElementById("bulkActionType").value;
-      const targetStudents = allStudents.filter(s => ids.includes(String(s.id)));
-      if (!targetStudents.length) return;
 
-      if (act === "year") {
+      const action = document.getElementById("bulkActionType").value;
+      const targetStudents = allStudents.filter(s => ids.includes(String(s.id)));
+
+      if (action === "year") {
         const nextYear = document.getElementById("bulkYearSelect").value;
         for (const st of targetStudents) {
           const meta = parseStudentMeta(st);
           const dept = meta.dept || getActiveCourse()?.dept || "هندسة الاتصالات والإلكترونيات";
-          const courseName = meta.course || getActiveCourse()?.course || "";
-          const nextScope = buildStoredStudentScope(dept, nextYear, courseName, meta.section || "");
-          const { error } = await clientSb.from("students").update({ section: nextScope }).eq("id", st.id);
-          if (error) { showAlert("bulkAlert", "err", error.message); return; }
+          const course = meta.course || getActiveCourse()?.course || "AllCourses";
+          const sec = getStudentSection(st);
+          const newNotes = encodeStudentMeta(dept, nextYear, course, sec);
+          await clientSb.from("students").update({ notes: newNotes }).eq("id", st.id);
         }
-        selectedStudentIds.clear();
         await fetchStudents();
+        clearRosterSelection();
         renderCurrentPathView();
-        showAlert("bulkAlert", "ok", `تم تحديث السنة الدراسية لـ ${targetStudents.length} طالب إلى (${nextYear}).`);
-      } else if (act === "section") {
-        const customSec = (document.getElementById("bulkCustomSectionInput").value || "").trim();
-        const chosenSec = customSec || document.getElementById("bulkSectionSelect").value;
-        if (!chosenSec) { showAlert("bulkAlert", "err", "حدد أو اكتب اسم السكشن أولاً."); return; }
-
+        showAlert("bulkAlert", "ok", msg("bulkYearUpdated", targetStudents.length, nextYear));
+      } else if (action === "section") {
+        const customSec = (document.getElementById("bulkCustomSectionInput")?.value || "").trim();
+        const chosenSec = customSec || document.getElementById("bulkSectionSelect")?.value || "";
+        if (!chosenSec) {
+          showAlert("bulkAlert", "err", msg("selectSectionFirst"));
+          return;
+        }
         for (const st of targetStudents) {
           const meta = parseStudentMeta(st);
           const dept = meta.dept || getActiveCourse()?.dept || "هندسة الاتصالات والإلكترونيات";
           const year = meta.year || getActiveCourse()?.year || "الفرقة الأولى";
-          const courseName = meta.course || getActiveCourse()?.course || "";
+          const course = meta.course || getActiveCourse()?.course || "AllCourses";
           studentSectionsMap[st.id] = chosenSec;
-          const nextScope = buildStoredStudentScope(dept, year, courseName, chosenSec);
-          const { error } = await clientSb.from("students").update({ section: nextScope }).eq("id", st.id);
-          if (error) { showAlert("bulkAlert", "err", error.message); return; }
+          const newNotes = encodeStudentMeta(dept, year, course, chosenSec);
+          await clientSb.from("students").update({ notes: newNotes }).eq("id", st.id);
         }
-
-        const c = getActiveCourse();
-        if (c && !c.sections.includes(chosenSec)) c.sections.push(chosenSec);
         saveState();
-        selectedStudentIds.clear();
-        document.getElementById("bulkCustomSectionInput").value = "";
-        renderSelectors();
         await fetchStudents();
+        clearRosterSelection();
+        renderSelectors();
         renderCurrentPathView();
-        showAlert("bulkAlert", "ok", `تم تعيين السكشن (${chosenSec}) لـ ${targetStudents.length} طالب.`);
-      } else if (act === "course") {
-        const chosenCourseId = document.getElementById("bulkTargetCourseSelect").value;
-        const targetCourseObj = courses.find(item => item.id === chosenCourseId);
+        showAlert("bulkAlert", "ok", msg("bulkSectionAssigned", chosenSec, targetStudents.length));
+      } else if (action === "course") {
+        const targetCourseId = document.getElementById("bulkTargetCourseSelect").value;
+        const targetCourseObj = courses.find(item => item.id === targetCourseId);
         if (!targetCourseObj) {
-          showAlert("bulkAlert", "err", "اختر المادة المستهدفة أولاً.");
+          showAlert("bulkAlert", "err", msg("selectTargetCourseFirst"));
           return;
         }
+
+        const existingInTarget = allStudents.filter(item => isStudentInCourseScope(item, targetCourseObj));
+        const existingUids = new Set(existingInTarget.map(item => String(item.card_uid || item.rfid_uid || "").trim().toUpperCase()).filter(Boolean));
+        const existingCodes = new Set(existingInTarget.map(item => String(item.student_code || item.code || "").trim().toLowerCase()).filter(Boolean));
 
         let addedCount = 0;
         let alreadyCount = 0;
 
         for (const st of targetStudents) {
-          const meta = parseStudentMeta(st);
-          const currentCourses = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
-          const isPrimaryTarget =
-            meta.dept === targetCourseObj.dept &&
-            meta.year === targetCourseObj.year &&
-            String(meta.course || "").toLowerCase() === String(targetCourseObj.course).toLowerCase();
-
-          const alreadyInExtra = currentCourses.some(item =>
-            item &&
-            item.dept === targetCourseObj.dept &&
-            item.year === targetCourseObj.year &&
-            String(item.course || "").toLowerCase() === String(targetCourseObj.course).toLowerCase()
-          );
-
-          if (isPrimaryTarget || alreadyInExtra) {
+          const stUid = String(st.card_uid || st.rfid_uid || "").trim().toUpperCase();
+          const stCode = String(st.student_code || st.code || "").trim().toLowerCase();
+          if ((stUid && existingUids.has(stUid)) || (stCode && existingCodes.has(stCode))) {
             alreadyCount++;
             continue;
           }
 
-          currentCourses.push({
-            dept: targetCourseObj.dept,
-            year: targetCourseObj.year,
-            course: targetCourseObj.course
-          });
-          studentCoursesMap[st.id] = currentCourses;
+          const sec = getStudentSection(st);
+          const arr = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
+          if (!arr.some(x => x.dept === targetCourseObj.dept && x.year === targetCourseObj.year && String(x.course).toLowerCase() === String(targetCourseObj.course).toLowerCase())) {
+            arr.push({ dept: targetCourseObj.dept, year: targetCourseObj.year, course: targetCourseObj.course });
+            studentCoursesMap[st.id] = arr;
+          }
+
+          const payload = {
+            full_name: st.full_name || st.name,
+            student_code: st.student_code || st.code || null,
+            card_uid: stUid,
+            notes: encodeStudentMeta(targetCourseObj.dept, targetCourseObj.year, targetCourseObj.course, sec)
+          };
+          const { data: inserted } = await clientSb.from("students").insert(payload).select().single();
+          if (inserted && sec) {
+            studentSectionsMap[inserted.id] = sec;
+          }
+          if (stUid) existingUids.add(stUid);
+          if (stCode) existingCodes.add(stCode);
           addedCount++;
         }
 
         saveState();
-        selectedStudentIds.clear();
+        await fetchStudents();
+        clearRosterSelection();
         renderCurrentPathView();
-        showAlert(
-          "bulkAlert",
-          "ok",
-          `تمت إضافة ${addedCount} طالب إلى مادة (${targetCourseObj.course}) من غير أي تكرار للكارت${alreadyCount ? ` (${alreadyCount} مسجل مسبقاً في المادة)` : ""}.`
-        );
-      } else if (act === "delete") {
+        showAlert("bulkAlert", "ok", msg("bulkCourseAdded", addedCount, targetCourseObj.course, alreadyCount));
+      } else if (action === "delete") {
         askDeleteConfirmation(
-          `هل أنت متأكد من حذف ${targetStudents.length} طالب محدد؟`,
+          msg("confirmBulkDelete", targetStudents.length),
           async () => {
-            const { error } = await clientSb.from("students").delete().in("id", targetStudents.map(s => s.id));
-            if (error) { showAlert("bulkAlert", "err", error.message); return; }
-            targetStudents.forEach(s => {
-              delete studentSectionsMap[s.id];
-              delete studentCoursesMap[s.id];
-            });
+            for (const st of targetStudents) {
+              await clientSb.from("students").delete().eq("id", st.id);
+              delete studentSectionsMap[st.id];
+              delete studentCoursesMap[st.id];
+            }
             saveState();
-            selectedStudentIds.clear();
             await fetchStudents();
+            clearRosterSelection();
             renderCurrentPathView();
-            showAlert("bulkAlert", "ok", `تم حذف ${targetStudents.length} طالب.`);
+            showAlert("bulkAlert", "ok", msg("bulkDeleted", targetStudents.length));
           }
         );
       }
     }
 
-    function renderAttendanceTable(sessionLogs, courseStudents) {
-      const tbody = document.getElementById("attendanceBody");
-      const q = (document.getElementById("attSearch")?.value || "").trim().toLowerCase();
-      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
-
-      const filtered = sessionLogs.filter(l => {
-        const st = allStudents.find(s => String(s.id) === String(l.student_id)) ||
-                   courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase());
-        const name = st ? (st.full_name || st.name || "") : "";
-        const code = st ? (st.student_code || st.code || "") : "";
-        const uid = st?.card_uid || l.rfid_uid || "";
-        return !q ||
-          (isStaffOrDev && uid.toLowerCase().includes(q)) ||
-          name.toLowerCase().includes(q) ||
-          code.toLowerCase().includes(q);
-      });
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="${isStaffOrDev ? 9 : 6}">${t("noLogs")}</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((l, i) => {
-        const st = allStudents.find(s => String(s.id) === String(l.student_id)) ||
-                   courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase());
-        const sec = st ? getStudentSection(st) : "";
-        const uid = st?.card_uid || l.rfid_uid || "-";
-        const dt = l.created_at ? new Date(l.created_at).toLocaleString(t("locale")) : "-";
-        const sLabel = extractSessionLabelFromTag(l.session_tag || l.section || "");
-        return `
-          <tr>
-            <td>${i + 1}</td>
-            <td>
-              <strong>${esc(st ? (st.full_name || st.name) : (lang === "ar" ? "غير مسجل" : "Unregistered"))}</strong>
-              ${sec ? renderSectionBadge(sec) : ""}
-            </td>
-            <td>${esc(st?.student_code || st?.code || "-")}</td>
-            ${isStaffOrDev ? `<td><span class="uid-code">${esc(uid)}</span></td>` : ""}
-            ${isStaffOrDev ? `<td><span class="device-tag">${esc(l.device_id || selDevice)}</span></td>` : ""}
-            <td><span class="tag">${esc(sLabel)}</span></td>
-            <td>${dt}</td>
-            <td><span class="tag" style="background:var(--success-bg);color:#6ee7b7;">${lang === "ar" ? "مسجل (1)" : "Recorded (1)"}</span></td>
-            ${isStaffOrDev ? `
-              <td>
-                <button type="button" class="btn btn-danger btn-sm" onclick="deleteAttendanceLog('${l.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
-              </td>
-            ` : ""}
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function toggleSessionOpen(open) {
-      const key = getSessionKey();
-      if (open) {
+    async function toggleSessionOpen(shouldOpen) {
+      const c = getActiveCourse();
+      if (!c) return;
+      const key = buildSessionKeyWithName(sessionName);
+      if (shouldOpen) {
         if (!openSessions.includes(key)) openSessions.push(key);
       } else {
         openSessions = openSessions.filter(k => k !== key);
       }
       saveState();
+      await persistSettingsToCloud();
       syncSavedSessionsDropdown();
       updateContextBanner();
-      showAlert("sessionAlert", open ? "ok" : "warn", open
-        ? (lang === "ar" ? `تم فتح / استكمال الجلسة (${normalizeSessionName(sessionName)}).` : `Session (${normalizeSessionName(sessionName)}) opened/resumed.`)
-        : (lang === "ar" ? `تم إغلاق الجلسة (${normalizeSessionName(sessionName)}) ولن تفتح تلقائياً.` : `Session (${normalizeSessionName(sessionName)}) closed.`));
+      showAlert(
+        "sessionAlert",
+        shouldOpen ? "ok" : "warn",
+        shouldOpen
+          ? msg("sessionOpenedMsg", normalizeSessionName(sessionName))
+          : msg("sessionClosedMsg", normalizeSessionName(sessionName))
+      );
     }
 
     async function quickMarkPresent(uid) {
@@ -2756,149 +2731,115 @@
     }
 
     async function handleRecordAttendance() {
-      const btn = document.getElementById("recordAttBtn");
       const c = getActiveCourse();
       if (!c) return;
 
-      onSessionNameInputChange();
-
       if (!isSessionCurrentlyOpen()) {
-        showAlert("attAlert", "warn", lang === "ar" ? "الجلسة مغلقة حاليًا، اضغط (فتح / استكمال الجلسة) وأكّد الفتح أولًا." : "Session is currently closed.");
-        triggerButtonErrorFeedback(btn);
+        showAlert("attAlert", "warn", msg("sessionCurrentlyClosed"));
         return;
       }
 
-      const rawInput = document.getElementById("attUid").value.trim().toUpperCase();
+      const rawInput = (document.getElementById("attUid").value || "").trim();
       if (!rawInput) {
-        showAlert("attAlert", "err", lang === "ar" ? "أدخل رقم الكارت أو كود الطالب." : "Enter RFID UID or student code.");
-        triggerButtonErrorFeedback(btn);
+        showAlert("attAlert", "err", msg("enterUidOrCode"));
         return;
       }
 
-      await runActionWithButton(btn, async () => {
-        const matchedAny = allStudents.find(s =>
-          ((s.card_uid || s.rfid_uid) || "").toUpperCase() === rawInput ||
-          ((s.student_code || s.code) || "").toUpperCase() === rawInput
-        );
+      const needleUpper = rawInput.toUpperCase();
+      const needleLower = rawInput.toLowerCase();
 
-        if (!matchedAny) {
-          showAlert("attAlert", "err", lang === "ar" ? "رقم الكارت أو الكود غير مسجل في قاعدة بيانات الطلاب." : "Student not found.");
-          triggerButtonErrorFeedback(btn);
+      const matchedAny = allStudents.find(s =>
+        String(s.card_uid || s.rfid_uid || "").trim().toUpperCase() === needleUpper ||
+        String(s.student_code || s.code || "").trim().toLowerCase() === needleLower
+      );
+
+      if (!matchedAny) {
+        showAlert("attAlert", "err", msg("studentNotRegistered"));
+        return;
+      }
+
+      if (!isStudentInCourseScope(matchedAny, c)) {
+        showAlert("attAlert", "err", msg("studentWrongScope", matchedAny.full_name));
+        return;
+      }
+
+      if (selKind === "Section") {
+        const stSec = getStudentSection(matchedAny).trim().toLowerCase();
+        const targetSec = String(selSection || "").trim().toLowerCase();
+        if (stSec !== targetSec) {
+          showAlert("attAlert", "err", msg("studentWrongSection", matchedAny.full_name, getStudentSection(matchedAny) || msg("unassignedSection"), selSection));
           return;
         }
+      }
 
-        if (!isStudentInCourseScope(matchedAny, c)) {
-          showAlert("attAlert", "err", lang === "ar"
-            ? `الطالب (${matchedAny.full_name}) غير تابع لهذا القسم أو الفرقة أو المادة.`
-            : `Student (${matchedAny.full_name}) does not belong to this Department, Year, or Course.`);
-          triggerButtonErrorFeedback(btn);
-          return;
-        }
+      const currentSessionLogs = deduplicateSessionLogsOnce(allLogs.filter(l => isLogInCurrentSession(l, c)));
+      const stUid = String(matchedAny.card_uid || matchedAny.rfid_uid || "").trim().toUpperCase();
+      const alreadyRecorded = currentSessionLogs.some(l =>
+        (l.student_id != null && String(l.student_id) === String(matchedAny.id)) ||
+        (stUid && String(l.rfid_uid || "").trim().toUpperCase() === stUid)
+      );
 
-        if (selKind === "Section") {
-          const stSec = getStudentSection(matchedAny).trim().toLowerCase();
-          const targetSec = String(selSection || "").trim().toLowerCase();
-          if (!stSec || stSec !== targetSec) {
-            showAlert("attAlert", "err", lang === "ar"
-              ? `الطالب (${matchedAny.full_name}) سكشنه (${getStudentSection(matchedAny) || "غير محدد"}) ومرفوض في سكشن (${selSection}).`
-              : `Student (${matchedAny.full_name}) is not in section (${selSection}).`);
-            triggerButtonErrorFeedback(btn);
-            return;
-          }
-        }
+      if (alreadyRecorded) {
+        showAlert("attAlert", "warn", msg("alreadyRecordedInSession", matchedAny.full_name, normalizeSessionName(sessionName)));
+        return;
+      }
 
-        const uidToSend = ((matchedAny.card_uid || matchedAny.rfid_uid) || rawInput).toUpperCase();
+      const payload = {
+        student_id: matchedAny.id,
+        device_id: selDevice,
+        status: "present",
+        scanned_at: new Date().toISOString()
+      };
 
-        const alreadyInSession = allLogs.find(l => {
-          if (!isLogInCurrentSession(l, c)) return false;
-          if (String(l.student_id) === String(matchedAny.id)) return true;
-          const logUid = String(l.rfid_uid || "").trim().toUpperCase();
-          return Boolean(logUid && logUid === uidToSend);
-        });
+      const { data: insertedRow, error } = await clientSb.from("attendance_logs").insert(payload).select().single();
+      if (error) {
+        showAlert("attAlert", "err", error.message);
+        return;
+      }
 
-        if (alreadyInSession) {
-          showAlert("attAlert", "warn", lang === "ar"
-            ? `الطالب (${matchedAny.full_name}) مسجل بالفعل في جلسة (${normalizeSessionName(sessionName)}) (مسموح مرة واحدة فقط بالجلسة).`
-            : `Student (${matchedAny.full_name}) is already recorded in session (${normalizeSessionName(sessionName)}).`);
-          triggerButtonErrorFeedback(btn);
-          return;
-        }
+      if (insertedRow && insertedRow.id != null) {
+        logSessionsMap[insertedRow.id] = getSessionScopeTag(c);
+        saveState();
+      }
 
-        const sessionTagToSend = getSessionScopeTag(c);
-        const { data: rpcRes, error } = await clientSb.rpc("record_rfid_attendance", {
-          p_uid: uidToSend,
-          p_device_id: selDevice,
-          p_session_tag: sessionTagToSend
-        });
-
-        if (error) {
-          showAlert("attAlert", "err", error.message);
-          triggerButtonErrorFeedback(btn);
-          return;
-        }
-
-        const { data: latestLogs } = await clientSb
-          .from("attendance_logs")
-          .select("id")
-          .order("scanned_at", { ascending: false })
-          .limit(1);
-
-        if (latestLogs && latestLogs[0]?.id) {
-          logSessionsMap[latestLogs[0].id] = sessionTagToSend;
-          saveState();
-        }
-
-        document.getElementById("attUid").value = "";
-        await fetchLogs();
-        syncSavedSessionsDropdown();
-        renderCurrentPathView();
-        showAlert("attAlert", "ok", String(rpcRes || uidToSend));
-      });
+      document.getElementById("attUid").value = "";
+      await fetchLogs();
+      syncSavedSessionsDropdown();
+      renderCurrentPathView();
+      showAlert("attAlert", "ok", `${matchedAny.full_name} (${stUid || matchedAny.student_code || ""}) — ${msg("recordedBadge")}`);
     }
 
     async function deleteAttendanceLog(id) {
-      const log = allLogs.find(l => String(l.id) === String(id));
-      if (!log) return;
-
+      const log = allLogs.find(item => String(item.id) === String(id));
+      const logIdOrUid = log?.rfid_uid || id;
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف سجل الحضور (${log.rfid_uid || id})؟`,
+        msg("confirmDeleteLog", logIdOrUid),
         async () => {
-          allLogs = allLogs.filter(item => String(item.id) !== String(id));
-          const savedScope = logSessionsMap[id] || log.session_tag || log.section || "";
-          delete logSessionsMap[id];
-          saveState();
-          renderCurrentPathView();
-
           const { error } = await clientSb.from("attendance_logs").delete().eq("id", id);
           if (error) {
             await fetchLogs();
             renderCurrentPathView();
-            showAlert("attAlert", "err", "تعذر الحذف من قاعدة البيانات: " + error.message);
+            showAlert("attAlert", "err", msg("deleteDbFailed", error.message));
             return;
           }
-
+          delete logSessionsMap[id];
+          saveState();
           await fetchLogs();
           renderCurrentPathView();
-          showAlert("attAlert", "ok", "تم حذف سجل الحضور بنجاح.");
+          showAlert("attAlert", "ok", msg("deleteLogSuccess"));
 
-          showUndoBar(`سجل حضور (${log.rfid_uid || id})`, async () => {
-            const { data: inserted } = await clientSb
-              .from("attendance_logs")
-              .insert([{
+          if (log && log.student_id) {
+            showUndoBar(msg("undoLogLabel", logIdOrUid), async () => {
+              await clientSb.from("attendance_logs").insert({
                 student_id: log.student_id,
                 device_id: log.device_id || selDevice,
-                session_tag: savedScope || null
-              }])
-              .select("id")
-              .single();
-
-            if (inserted?.id && savedScope) {
-              logSessionsMap[inserted.id] = savedScope;
-              saveState();
-            }
-            await fetchLogs();
-            renderCurrentPathView();
-          });
+                status: log.status || "present",
+                scanned_at: log.scanned_at || new Date().toISOString()
+              });
+              await fetchLogs();
+              renderCurrentPathView();
+            });
+          }
         }
       );
     }
@@ -2906,14 +2847,13 @@
     function startEditStudent(id) {
       const st = allStudents.find(s => String(s.id) === String(id));
       if (!st) return;
-      if (isWaitingCardEnroll) cleanupCardScanSession(true);
-      updateCardScanUi(false, "", "var(--muted)");
       document.getElementById("editStudentId").value = st.id;
-      document.getElementById("stName").value = st.full_name || "";
-      document.getElementById("stCode").value = st.student_code || "";
+      document.getElementById("stName").value = st.full_name || st.name || "";
+      document.getElementById("stCode").value = st.student_code || st.code || "";
       document.getElementById("stUid").value = st.card_uid || st.rfid_uid || "";
-      document.getElementById("stSection").value = getStudentSection(st);
+      document.getElementById("stSection").value = getStudentSection(st) || (selKind === "Section" ? selSection : "");
       document.getElementById("studentFormTitle").textContent = t("editStudentTitle");
+      document.getElementById("saveStudentBtn").textContent = t("saveStudentBtn");
       document.getElementById("cancelEditStudentBtn").style.display = "";
       switchTab("tab-students", document.querySelector('.tab-btn[data-tab="tab-students"]'));
     }
@@ -2927,162 +2867,154 @@
       document.getElementById("stUid").value = "";
       document.getElementById("stSection").value = selKind === "Section" ? selSection : "";
       document.getElementById("studentFormTitle").textContent = t("addStudentTitle");
+      document.getElementById("saveStudentBtn").textContent = t("saveStudentBtn");
       document.getElementById("cancelEditStudentBtn").style.display = "none";
     }
 
     async function saveStudent() {
-      const btn = document.getElementById("saveStudentBtn");
-      const c = getActiveCourse();
-      const editId = document.getElementById("editStudentId").value;
+      const editId = document.getElementById("editStudentId").value.trim();
       const full_name = document.getElementById("stName").value.trim();
-      const student_code = document.getElementById("stCode").value.trim() || null;
+      const student_code = document.getElementById("stCode").value.trim();
       const card_uid = document.getElementById("stUid").value.trim().toUpperCase();
-      const secVal = document.getElementById("stSection").value.trim();
+      const sectionVal = document.getElementById("stSection").value.trim() || (selKind === "Section" ? selSection : "");
+      const c = getActiveCourse();
 
       if (!full_name || !card_uid) {
-        showAlert("stAlert", "err", lang === "ar" ? "اسم الطالب ورقم الكارت مطلوبان." : "Student name and RFID UID are required.");
-        triggerButtonErrorFeedback(btn);
+        showAlert("stAlert", "err", msg("nameAndUidRequired"));
         return;
       }
 
-      await runActionWithButton(btn, async () => {
-        const dept = c?.dept || "هندسة الاتصالات والإلكترونيات";
-        const year = c?.year || "الفرقة الأولى";
-        const courseName = c?.course || "";
+      if (isWaitingCardEnroll) await cleanupCardScanSession(true);
+      updateCardScanUi(false, "", "var(--muted)");
 
-        if (editId) {
-          const existing = allStudents.find(s => String(s.id) === String(editId));
-          const meta = existing ? parseStudentMeta(existing) : {};
-          const targetDept = meta.dept || dept;
-          const targetYear = meta.year || year;
-          const targetCourse = meta.course || courseName;
+      const dept = c?.dept || "هندسة الاتصالات والإلكترونيات";
+      const year = c?.year || "الفرقة الأولى";
+      const course = c?.course || "AllCourses";
+      const metaNotes = encodeStudentMeta(dept, year, course, sectionVal);
 
-          if (secVal) studentSectionsMap[editId] = secVal;
-          else delete studentSectionsMap[editId];
-
-          const nextScope = buildStoredStudentScope(targetDept, targetYear, targetCourse, secVal);
-          const { error } = await clientSb
-            .from("students")
-            .update({ full_name, student_code, card_uid, section: nextScope })
-            .eq("id", editId);
-
-          if (error) { showAlert("stAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
-          if (c && secVal && !c.sections.includes(secVal)) c.sections.push(secVal);
-          saveState();
-          showAlert("stAlert", "ok", lang === "ar" ? "تم تحديث بيانات الطالب." : "Student updated.");
-        } else {
-          const scopeTag = buildStoredStudentScope(dept, year, courseName, secVal);
-          const { data: inserted, error } = await clientSb
-            .from("students")
-            .insert([{ full_name, student_code, card_uid, section: scopeTag }])
-            .select("id")
-            .single();
-
-          if (error) { showAlert("stAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
-          if (inserted?.id && secVal) studentSectionsMap[inserted.id] = secVal;
-          if (c && secVal && !c.sections.includes(secVal)) c.sections.push(secVal);
-          saveState();
-          showAlert("stAlert", "ok", lang === "ar" ? "تمت إضافة الطالب للقسم والفرقة والمادة بنجاح." : "Student added.");
-        }
-
+      if (editId) {
+        const { error } = await clientSb
+          .from("students")
+          .update({ full_name, student_code: student_code || null, card_uid, notes: metaNotes })
+          .eq("id", editId);
+        if (error) { showAlert("stAlert", "err", error.message); return; }
+        if (sectionVal) studentSectionsMap[editId] = sectionVal;
+        else delete studentSectionsMap[editId];
+        saveState();
         resetStudentForm();
-        renderSelectors();
         await fetchStudents();
         renderCurrentPathView();
-      });
+        showAlert("stAlert", "ok", msg("studentUpdated"));
+      } else {
+        const { data: inserted, error } = await clientSb
+          .from("students")
+          .insert({ full_name, student_code: student_code || null, card_uid, notes: metaNotes })
+          .select()
+          .single();
+        if (error) { showAlert("stAlert", "err", error.message); return; }
+        if (inserted && sectionVal) {
+          studentSectionsMap[inserted.id] = sectionVal;
+          saveState();
+        }
+        resetStudentForm();
+        await fetchStudents();
+        renderSelectors();
+        renderCurrentPathView();
+        showAlert("stAlert", "ok", msg("studentAdded"));
+      }
     }
 
     async function saveBulkStudents() {
-      const btn = document.getElementById("bulkImportBtn");
+      const raw = document.getElementById("bulkImportText").value.trim();
+      const groupSection = document.getElementById("bulkImportSection").value.trim() || (selKind === "Section" ? selSection : "");
       const c = getActiveCourse();
-      const rawText = (document.getElementById("bulkImportText").value || "").trim();
-      const defaultSec = (document.getElementById("bulkImportSection").value || "").trim();
-
-      if (!rawText) {
-        showAlert("bulkImportAlert", "err", "أدخل بيانات الطلاب أولاً (الاسم، الكود، رقم الكارت/ID).");
-        triggerButtonErrorFeedback(btn);
+      if (!raw) {
+        showAlert("bulkImportAlert", "err", msg("enterBulkDataFirst"));
         return;
       }
 
-      const lines = rawText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const records = [];
       for (const line of lines) {
         const parts = line.split(/[,،|\t;]+/).map(p => p.trim());
-        const name = parts[0] || "";
-        const code = parts[1] || null;
-        const uid = (parts[2] || parts[1] || "").toUpperCase();
-        const rowSec = (parts[3] || defaultSec || "").trim();
-        if (!name || !uid) continue;
+        let full_name = "";
+        let student_code = "";
+        let card_uid = "";
+        let lineSec = groupSection;
+
+        if (parts.length >= 3) {
+          [full_name, student_code, card_uid] = parts;
+          if (parts[3]) lineSec = parts[3];
+        } else if (parts.length === 2) {
+          [full_name, card_uid] = parts;
+        }
+
         const dept = c?.dept || "هندسة الاتصالات والإلكترونيات";
         const year = c?.year || "الفرقة الأولى";
-        const courseName = c?.course || "";
-        records.push({
-          full_name: name,
-          student_code: code,
-          card_uid: uid,
-          section: buildStoredStudentScope(dept, year, courseName, rowSec),
-          _sec: rowSec
-        });
+        const course = c?.course || "AllCourses";
+
+        if (full_name && card_uid) {
+          records.push({
+            full_name,
+            student_code: student_code || null,
+            card_uid: card_uid.toUpperCase(),
+            notes: encodeStudentMeta(dept, year, course, lineSec),
+            _sec: lineSec
+          });
+        }
       }
 
       if (!records.length) {
-        showAlert("bulkImportAlert", "err", "تأكد من كتابة الاسم ورقم الكارت/ID بشكل صحيح في كل سطر.");
-        triggerButtonErrorFeedback(btn);
+        showAlert("bulkImportAlert", "err", msg("checkBulkLines"));
         return;
       }
 
-      await runActionWithButton(btn, async () => {
-        const payload = records.map(({ _sec, ...rest }) => rest);
-        const { data: insertedRows, error } = await clientSb
-          .from("students")
-          .insert(payload)
-          .select("id, card_uid");
+      const cleanPayload = records.map(({ _sec, ...rest }) => rest);
+      const { data: insertedRows, error } = await clientSb.from("students").insert(cleanPayload).select();
+      if (error) {
+        showAlert("bulkImportAlert", "err", error.message);
+        return;
+      }
 
-        if (error) { showAlert("bulkImportAlert", "err", error.message); triggerButtonErrorFeedback(btn); return; }
-
-        (insertedRows || []).forEach((row, idx) => {
+      if (Array.isArray(insertedRows)) {
+        insertedRows.forEach((row, idx) => {
           const sec = records[idx]?._sec;
           if (row?.id && sec) studentSectionsMap[row.id] = sec;
-          if (c && sec && !c.sections.includes(sec)) c.sections.push(sec);
         });
-
         saveState();
-        document.getElementById("bulkImportText").value = "";
-        renderSelectors();
-        await fetchStudents();
-        renderCurrentPathView();
-        showAlert("bulkImportAlert", "ok", `تمت إضافة ${records.length} طالب بنجاح.`);
-      });
+      }
+
+      document.getElementById("bulkImportText").value = "";
+      await fetchStudents();
+      renderSelectors();
+      renderCurrentPathView();
+      showAlert("bulkImportAlert", "ok", msg("bulkImportedSuccess", records.length));
     }
 
     async function deleteStudent(id) {
       const st = allStudents.find(s => String(s.id) === String(id));
       if (!st) return;
+      const stName = st.full_name || st.name || "-";
+      const stCode = st.student_code || st.code || "-";
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف الطالب "${st.full_name || st.name || "-"}" (كود: ${st.student_code || st.code || "-"})؟`,
+        msg("confirmDeleteStudent", stName, stCode),
         async () => {
+          const backup = {
+            full_name: st.full_name || st.name,
+            student_code: st.student_code || st.code || null,
+            card_uid: st.card_uid || st.rfid_uid,
+            notes: st.notes || encodeStudentMeta(getActiveCourse()?.dept || "هندسة الاتصالات والإلكترونيات", getActiveCourse()?.year || "الفرقة الأولى", getActiveCourse()?.course || "AllCourses", getStudentSection(st))
+          };
           const { error } = await clientSb.from("students").delete().eq("id", id);
-          if (error) { alert(error.message); return; }
-          const prevSec = studentSectionsMap[id];
-          const prevCourses = studentCoursesMap[id];
+          if (error) { showAlert("stAlert", "err", error.message); return; }
+          selectedStudentIds.delete(String(id));
           delete studentSectionsMap[id];
           delete studentCoursesMap[id];
           saveState();
-          selectedStudentIds.delete(String(id));
           await fetchStudents();
           renderCurrentPathView();
-          showUndoBar(`الطالب (${st.full_name || st.name || id})`, async () => {
-            const { data: restored } = await clientSb.from("students").insert([{
-              full_name: st.full_name,
-              student_code: st.student_code || null,
-              card_uid: st.card_uid || st.rfid_uid,
-              section: st.section || null
-            }]).select("id").single();
-            if (restored?.id) {
-              if (prevSec) studentSectionsMap[restored.id] = prevSec;
-              if (prevCourses) studentCoursesMap[restored.id] = prevCourses;
-              saveState();
-            }
+          showUndoBar(msg("undoStudentLabel", st.full_name || st.name || id), async () => {
+            await clientSb.from("students").insert(backup);
             await fetchStudents();
             renderCurrentPathView();
           });
@@ -3091,188 +3023,179 @@
     }
 
     function populateStructureSelectors() {
+      const depts = [...new Set(courses.map(c => c.dept))];
       const yearDeptSel = document.getElementById("yearTargetDept");
       const courseDeptSel = document.getElementById("courseTargetDept");
-      if (!yearDeptSel || !courseDeptSel) return;
-      const depts = [...new Set(courses.map(c => c.dept))];
-      const prevYearDept = yearDeptSel.value;
-      const prevCourseDept = courseDeptSel.value;
-      yearDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
-      courseDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
-      if (depts.includes(prevYearDept)) yearDeptSel.value = prevYearDept;
-      if (depts.includes(prevCourseDept)) courseDeptSel.value = prevCourseDept;
+      if (yearDeptSel) {
+        yearDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      }
+      if (courseDeptSel) {
+        courseDeptSel.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+      }
       syncCourseTargetYears();
     }
 
     function syncCourseTargetYears() {
-      const courseDeptSel = document.getElementById("courseTargetDept");
+      const dept = document.getElementById("courseTargetDept")?.value || "";
       const courseYearSel = document.getElementById("courseTargetYear");
-      if (!courseDeptSel || !courseYearSel) return;
-      const d = courseDeptSel.value;
-      const years = [...new Set(courses.filter(c => c.dept === d).map(c => c.year))];
+      if (!courseYearSel) return;
+      const years = [...new Set(courses.filter(c => c.dept === dept).map(c => c.year))];
       if (!years.length) years.push("الفرقة الأولى");
       courseYearSel.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
     }
 
     function toggleNewCourseSectionInput() {
-      const tType = document.getElementById("newCourseType")?.value;
+      const type = document.getElementById("newCourseType")?.value;
       const wrap = document.getElementById("newCourseSecWrap");
-      if (wrap) wrap.style.display = tType === "Section" ? "" : "none";
+      if (wrap) wrap.style.display = type === "Section" ? "" : "none";
     }
 
-    function addStandaloneDept() {
-      const inp = document.getElementById("onlyDeptName");
-      const dept = inp.value.trim();
-      if (!dept) { showAlert("devStructAlert", "err", "اكتب اسم القسم أولًا."); return; }
-      const exists = courses.some(c => c.dept.toLowerCase() === dept.toLowerCase());
-      if (!exists) {
+    async function addStandaloneDept() {
+      const dept = document.getElementById("onlyDeptName").value.trim();
+      if (!dept) { showAlert("devStructAlert", "err", msg("enterDeptFirst")); return; }
+      if (!courses.some(c => c.dept === dept)) {
         const item = { id: "c_" + Date.now(), dept, year: "الفرقة الأولى", course: "General Course", sections: ["A1", "A2"] };
         courses.push(item);
         selCourseId = item.id;
-        saveState();
       }
-      inp.value = "";
-      renderSelectors();
+      document.getElementById("onlyDeptName").value = "";
+      saveState();
+      await persistSettingsToCloud();
       populateStructureSelectors();
-      renderPathsTable();
+      renderSelectors();
       renderCurrentPathView();
-      showAlert("devStructAlert", "ok", `تمت إضافة القسم "${dept}" بنجاح.`);
+      showAlert("devStructAlert", "ok", msg("deptAddedSuccess", dept));
     }
 
-    function addStandaloneYear() {
-      const dept = document.getElementById("yearTargetDept").value;
-      const inp = document.getElementById("onlyYearName");
-      const year = inp.value.trim();
-      if (!dept || !year) { showAlert("devStructAlert", "err", "اختر القسم واكتب السنة الدراسية."); return; }
-      const exists = courses.some(c => c.dept === dept && c.year.toLowerCase() === year.toLowerCase());
-      if (!exists) {
+    async function addStandaloneYear() {
+      const dept = document.getElementById("yearTargetDept").value.trim();
+      const year = document.getElementById("onlyYearName").value.trim();
+      if (!dept || !year) { showAlert("devStructAlert", "err", msg("selectDeptAndYear")); return; }
+      if (!courses.some(c => c.dept === dept && c.year === year)) {
         const item = { id: "c_" + Date.now(), dept, year, course: "General Course", sections: ["A1", "A2"] };
         courses.push(item);
         selCourseId = item.id;
-        saveState();
       }
-      inp.value = "";
-      renderSelectors();
+      document.getElementById("onlyYearName").value = "";
+      saveState();
+      await persistSettingsToCloud();
       populateStructureSelectors();
-      document.getElementById("courseTargetDept").value = dept;
-      syncCourseTargetYears();
-      document.getElementById("courseTargetYear").value = year;
-      renderPathsTable();
+      renderSelectors();
       renderCurrentPathView();
-      showAlert("devStructAlert", "ok", `تمت إضافة "${year}" للقسم "${dept}".`);
+      showAlert("devStructAlert", "ok", msg("yearAddedSuccess", year, dept));
     }
 
-    function addHierarchyItem() {
+    async function addHierarchyItem() {
       const dept = document.getElementById("courseTargetDept").value.trim();
       const year = document.getElementById("courseTargetYear").value.trim();
       const course = document.getElementById("newCourseName").value.trim();
       const kindType = document.getElementById("newCourseType").value;
-      const secName = (document.getElementById("newSectionName").value || "").trim() || "A1";
+      const secInput = document.getElementById("newSectionName").value.trim();
 
       if (!dept || !year || !course) {
-        showAlert("devStructAlert", "err", lang === "ar" ? "اختر القسم والسنة وأدخل اسم المادة." : "Select Department, Year, and enter Course name.");
+        showAlert("devStructAlert", "err", msg("selectDeptYearCourse"));
         return;
       }
 
-      let existing = courses.find(c =>
-        c.dept.toLowerCase() === dept.toLowerCase() &&
-        c.year.toLowerCase() === year.toLowerCase() &&
-        c.course.toLowerCase() === course.toLowerCase()
-      );
+      const sectionsToUse = kindType === "Section"
+        ? (secInput ? [secInput] : ["A1", "A2"])
+        : ["A1", "A2", "A3"];
 
-      if (existing) {
-        if (kindType === "Section" && !existing.sections.includes(secName)) {
-          existing.sections.push(secName);
-          selSection = secName;
-        }
-        selCourseId = existing.id;
-      } else {
-        const newCourse = { id: "c_" + Date.now(), dept, year, course, sections: [secName] };
-        courses.push(newCourse);
-        selCourseId = newCourse.id;
-        if (kindType === "Section") selSection = secName;
-      }
+      const newItem = {
+        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        dept,
+        year,
+        course,
+        sections: sectionsToUse
+      };
 
-      selKind = kindType;
-      saveState();
-      renderSelectors();
-      populateStructureSelectors();
-      renderPathsTable();
-      renderCurrentPathView();
+      courses.push(newItem);
+      selCourseId = newItem.id;
+      selKind = kindType === "Section" ? "Section" : "Lecture";
+      if (kindType === "Section") selSection = sectionsToUse[0];
+
       document.getElementById("newCourseName").value = "";
       document.getElementById("newSectionName").value = "";
-      showAlert("devStructAlert", "ok", lang === "ar"
-        ? `تمت إضافة المادة "${course}" كـ ${kindType === "Section" ? "سكشن" : "محاضرة"}.`
-        : `Course "${course}" added as ${kindType}.`);
+      saveState();
+      await persistSettingsToCloud();
+      renderSelectors();
+      renderCurrentPathView();
+      showAlert(
+        "devStructAlert",
+        "ok",
+        msg("courseAddedSuccess", course, kindType)
+      );
     }
 
-    function addEspDevice() {
+    async function addEspDevice() {
       const devName = document.getElementById("newDeviceName").value.trim();
       if (!devName) return;
       if (!devices.includes(devName)) {
         devices.push(devName);
         selDevice = devName;
+        document.getElementById("newDeviceName").value = "";
         saveState();
+        await persistSettingsToCloud();
         renderSelectors();
         renderDevicesUI();
         renderCurrentPathView();
       }
-      document.getElementById("newDeviceName").value = "";
-      showAlert("devAlert", "ok", lang === "ar" ? `تمت إضافة الجهاز ${devName}.` : `Device ${devName} added.`);
+      showAlert("devAlert", "ok", msg("deviceAddedSuccess", devName));
     }
 
-    function removeEspDevice(devName) {
-      if (devices.length <= 1) {
-        showAlert("devAlert", "warn", lang === "ar" ? "يجب الإبقاء على Device 1 على الأقل." : "At least one device must remain.");
+    async function deleteEspDevice(devName) {
+      if (devices.length <= 1 && devName === "Device 1") {
+        showAlert("devAlert", "warn", msg("keepAtLeastOneDevice"));
         return;
       }
-      const idx = devices.indexOf(devName);
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف الجهاز "${devName}"؟`,
-        () => {
+        msg("confirmDeleteDevice", devName),
+        async () => {
+          const idx = devices.indexOf(devName);
           devices = devices.filter(d => d !== devName);
+          if (!devices.length) devices = ["Device 1"];
           if (selDevice === devName) selDevice = devices[0];
           saveState();
+          await persistSettingsToCloud();
           renderSelectors();
           renderDevicesUI();
           renderCurrentPathView();
-          showUndoBar(`الجهاز (${devName})`, () => {
-            if (!devices.includes(devName)) {
-              devices.splice(Math.min(idx, devices.length), 0, devName);
-              selDevice = devName;
-              saveState();
-              renderSelectors();
-              renderDevicesUI();
-              renderCurrentPathView();
-            }
+          showUndoBar(msg("undoDeviceLabel", devName), async () => {
+            if (!devices.includes(devName)) devices.splice(Math.max(0, idx), 0, devName);
+            saveState();
+            await persistSettingsToCloud();
+            renderSelectors();
+            renderDevicesUI();
+            renderCurrentPathView();
           });
         }
       );
     }
 
     function renderDevicesUI() {
-      const box = document.getElementById("devicesList");
-      if (!box) return;
-      box.innerHTML = devices.map(d => `
-        <span class="device-tag">
-          ${esc(d)}
-          ${devices.length > 1 ? `<button type="button" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:700;margin-inline-start:4px;" onclick="removeEspDevice('${esc(d)}')">×</button>` : ""}
+      const wrap = document.getElementById("devicesList");
+      if (!wrap) return;
+      wrap.innerHTML = devices.map(d => `
+        <span class="device-tag" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
+          <span>${esc(d)}</span>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="deleteEspDevice('${esc(d)}')">×</button>
         </span>
       `).join("");
     }
 
     function renderPathsTable() {
-      const tbody = document.getElementById("pathsBody");
-      tbody.innerHTML = courses.map((c, i) => `
+      const body = document.getElementById("pathsBody");
+      if (!body) return;
+      body.innerHTML = courses.map((c, idx) => `
         <tr>
-          <td>${i + 1}</td>
+          <td>${idx + 1}</td>
           <td>${esc(c.dept)}</td>
           <td>${esc(c.year)}</td>
           <td><strong>${esc(c.course)}</strong></td>
-          <td>${(c.sections || []).map(s => renderSectionBadge(s, "margin-inline-start:0;margin-inline-end:4px;")).join("")}</td>
-          <td>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="focusCourse('${c.id}')">${lang === "ar" ? "تحديد" : "Select"}</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
+          <td>${(c.sections || []).map(s => `<span class="tag">${esc(s)}</span>`).join("")}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="focusCourse('${esc(c.id)}')">${esc(msg("selectCourseBtn"))}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteCourse('${esc(c.id)}')">${esc(msg("deleteBtn"))}</button>
           </td>
         </tr>
       `).join("");
@@ -3286,27 +3209,30 @@
       switchTab("tab-attendance", document.querySelector('.tab-btn[data-tab="tab-attendance"]'));
     }
 
-    function deleteCourse(id) {
+    async function deleteCourse(id) {
       if (courses.length <= 1) {
-        alert(lang === "ar" ? "يجب الإبقاء على مادة واحدة على الأقل." : "At least one course must remain.");
+        alert(msg("keepAtLeastOneCourse"));
         return;
       }
-      const idx = courses.findIndex(c => c.id === id);
-      const removed = courses[idx];
-      if (!removed) return;
+      const target = courses.find(c => c.id === id);
+      if (!target) return;
       askDeleteConfirmation(
-        `هل أنت متأكد من حذف المادة/المسار "${removed.course}" من قسم "${removed.dept}"؟`,
-        () => {
+        msg("confirmDeleteCourse", target.course, target.dept),
+        async () => {
+          const idx = courses.findIndex(c => c.id === id);
+          const removed = courses[idx];
           courses = courses.filter(c => c.id !== id);
-          if (selCourseId === id) selCourseId = courses[0].id;
+          if (selCourseId === id) selCourseId = courses[0]?.id || "";
           saveState();
+          await persistSettingsToCloud();
           renderSelectors();
           renderPathsTable();
           renderCurrentPathView();
-          showUndoBar(`المسار (${removed.course})`, () => {
-            courses.splice(Math.min(idx, courses.length), 0, removed);
+          showUndoBar(msg("undoCourseLabel", removed.course), async () => {
+            courses.splice(Math.max(0, idx), 0, removed);
             selCourseId = removed.id;
             saveState();
+            await persistSettingsToCloud();
             renderSelectors();
             renderPathsTable();
             renderCurrentPathView();
@@ -3315,170 +3241,186 @@
       );
     }
 
-    function saveSupabaseConfig() {
-      const nextUrl = document.getElementById("cfgUrl").value.trim();
-      const nextKey = document.getElementById("cfgKey").value.trim();
-      if (!nextUrl || !nextKey) {
-        showAlert("sbAlert", "err", lang === "ar" ? "يرجى إدخال الرابط والمفتاح معًا." : "Please enter both URL and Key.");
+    async function saveSupabaseConfig() {
+      const url = document.getElementById("cfgUrl").value.trim();
+      const key = document.getElementById("cfgKey").value.trim();
+      if (!url || !key) {
+        showAlert("sbAlert", "err", msg("enterUrlAndKey"));
         return;
       }
-      try {
-        unsubscribeSettingsRealtime();
-        activeSbUrl = nextUrl;
-        activeSbKey = nextKey;
-        localStorage.setItem(STORAGE_KEYS.sbUrl, activeSbUrl);
-        localStorage.setItem(STORAGE_KEYS.sbKey, activeSbKey);
-        clientSb = supabase.createClient(activeSbUrl, activeSbKey);
-        authCreatorClient = supabase.createClient(activeSbUrl, activeSbKey, {
-          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-        });
-        subscribeSettingsRealtime();
-        showAlert("sbAlert", "ok", lang === "ar" ? "تم حفظ إعدادات Supabase وتحديث الاتصال." : "Supabase settings saved and client reconnected.");
-        refreshAll();
-      } catch (err) {
-        showAlert("sbAlert", "err", err.message || "Invalid Supabase config.");
-      }
+      activeSbUrl = url;
+      activeSbKey = key;
+      localStorage.setItem(STORAGE_KEYS.sbUrl, url);
+      localStorage.setItem(STORAGE_KEYS.sbKey, key);
+      clientSb = supabase.createClient(url, key);
+      authCreatorClient = supabase.createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      unsubscribeSettingsRealtime();
+      if (currentAuthUser) subscribeSettingsRealtime();
+      await refreshAll();
+      showAlert("sbAlert", "ok", msg("sbSavedSuccess"));
     }
 
-    function resetSupabaseConfig() {
-      unsubscribeSettingsRealtime();
+    async function resetSupabaseConfig() {
       activeSbUrl = SUPABASE_URL;
       activeSbKey = SUPABASE_KEY;
       localStorage.removeItem(STORAGE_KEYS.sbUrl);
       localStorage.removeItem(STORAGE_KEYS.sbKey);
-      document.getElementById("cfgUrl").value = activeSbUrl;
-      document.getElementById("cfgKey").value = activeSbKey;
-      clientSb = supabase.createClient(activeSbUrl, activeSbKey);
-      authCreatorClient = supabase.createClient(activeSbUrl, activeSbKey, {
+      document.getElementById("cfgUrl").value = SUPABASE_URL;
+      document.getElementById("cfgKey").value = SUPABASE_KEY;
+      clientSb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      authCreatorClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
       });
-      subscribeSettingsRealtime();
-      showAlert("sbAlert", "ok", lang === "ar" ? "تمت استعادة الإعدادات الافتراضية." : "Default Supabase settings restored.");
-      refreshAll();
+      unsubscribeSettingsRealtime();
+      if (currentAuthUser) subscribeSettingsRealtime();
+      await refreshAll();
+      showAlert("sbAlert", "ok", msg("sbResetSuccess"));
     }
 
-    function exportAttendanceExcel() {
+    async function persistSettingsToCloud() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      if (!isStaffOrDev) return;
+      const payload = {
+        id: "default",
+        courses,
+        devices,
+        open_sessions: openSessions,
+        updated_at: new Date().toISOString()
+      };
+      await clientSb.from("system_settings").upsert(payload, { onConflict: "id" });
+    }
+
+    async function syncSettingsFromCloud() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      if (!isStaffOrDev) return;
+      const { data, error } = await clientSb
+        .from("system_settings")
+        .select("*")
+        .eq("id", "default")
+        .maybeSingle();
+
+      if (error || !data) return;
+
+      if (Array.isArray(data.courses) && data.courses.length) {
+        courses = data.courses;
+      }
+      if (Array.isArray(data.devices) && data.devices.length) {
+        devices = data.devices;
+      }
+      if (Array.isArray(data.open_sessions)) {
+        openSessions = data.open_sessions;
+      }
+      saveState();
+    }
+
+    function unsubscribeSettingsRealtime() {
+      if (settingsChannel) {
+        clientSb.removeChannel(settingsChannel);
+        settingsChannel = null;
+      }
+    }
+
+    function subscribeSettingsRealtime() {
+      const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
+      if (!isStaffOrDev) {
+        unsubscribeSettingsRealtime();
+        return;
+      }
+      unsubscribeSettingsRealtime();
+      settingsChannel = clientSb
+        .channel("gei-system-settings-sync")
+        .on("postgres_changes", { event: "*", schema: "public", table: "system_settings" }, async () => {
+          await syncSettingsFromCloud();
+          renderSelectors();
+          renderDevicesUI();
+          renderCurrentPathView();
+        })
+        .subscribe();
+    }
+
+    async function exportAttendanceExcel() {
       const c = getActiveCourse();
-      const courseStudents = allStudents.filter(s => isStudentInCourseScope(s, c));
+      const sessionStudents = getActiveSessionStudents(c);
       const sessionLogs = deduplicateSessionLogsOnce(allLogs.filter(l => isLogInCurrentSession(l, c)));
 
       if (!sessionLogs.length) {
-        alert(lang === "ar" ? "لا توجد سجلات حضور لتصديرها في هذه الجلسة." : "No logs to export for this session.");
+        alert(msg("noLogsToExport"));
         return;
       }
       if (typeof XLSX === "undefined") {
-        alert(lang === "ar" ? "تعذر تحميل مكتبة Excel، تأكد من الاتصال بالإنترنت." : "Excel library failed to load.");
+        alert(msg("excelLibFailed"));
         return;
       }
 
-      const resolveStudent = (l) =>
-        allStudents.find(s => String(s.id) === String(l.student_id)) ||
-        courseStudents.find(s => ((s.card_uid || s.rfid_uid) || "").toUpperCase() === (l.rfid_uid || "").toUpperCase()) ||
-        null;
-
-      const logRows = sessionLogs.map((l, i) => {
-        const st = resolveStudent(l);
-        const dtFormatted = l.created_at ? new Date(l.created_at).toLocaleString(t("locale")) : "-";
+      const cols = msg("exportCols");
+      const rows = sessionLogs.map(l => {
+        const st = allStudents.find(s => String(s.id) === String(l.student_id));
         const totalTrackCount = st ? computeStudentTrackAttendanceCount(st, c) : 1;
+        const dtRaw = l.created_at || l.scanned_at;
+        const dtFormatted = dtRaw ? new Date(dtRaw).toLocaleString(t("locale")) : "";
         return {
-          "#": i + 1,
-          "القسم (Department)": c?.dept || "",
-          "الفرقة (Year)": c?.year || "",
-          "المادة (Course)": c?.course || "",
-          "النوع (Mode)": selKind === "Section" ? "سكشن (Section)" : "محاضرة (Lecture)",
-          "السكشن (Section)": selKind === "Section" ? (selSection || "-") : "-",
-          "الجلسة (Session)": normalizeSessionName(sessionName),
-          "الجهاز (Device)": l.device_id || selDevice,
-          "اسم الطالب (Student Name)": st?.full_name || st?.name || "غير مسجل (Unregistered)",
-          "الكود (Student Code)": st?.student_code || st?.code || "-",
-          "سكشن الطالب (Student Section)": st ? (getStudentSection(st) || "-") : "-",
-          "RFID UID": st?.card_uid || l.rfid_uid || "-",
-          "حالة الجلسة": "مسجل (1)",
-          "إجمالي حضور المسار": totalTrackCount,
-          "الوقت والتاريخ (Timestamp)": dtFormatted
+          [cols.dept]: c?.dept || "",
+          [cols.year]: c?.year || "",
+          [cols.course]: c?.course || "",
+          [cols.mode]: selKind === "Section" ? msg("exportModeSection") : msg("exportModeLecture"),
+          [cols.section]: selKind === "Section" ? (selSection || "-") : "-",
+          [cols.session]: normalizeSessionName(sessionName),
+          [cols.device]: l.device_id || selDevice,
+          [cols.studentName]: st?.full_name || st?.name || msg("unregisteredStudent"),
+          [cols.code]: st?.student_code || st?.code || "-",
+          [cols.studentSection]: st ? (getStudentSection(st) || "-") : "-",
+          [cols.status]: msg("exportStatusRecorded"),
+          [cols.totalAtt]: totalTrackCount,
+          [cols.timestamp]: dtFormatted
         };
       });
 
       const wb = XLSX.utils.book_new();
-      wb.Props = { Title: `GEI Attendance - ${c?.course || "Report"}`, Subject: "Attendance Report", Author: "GEI Smart Attendance" };
-      wb.Workbook = { Views: [{ RTL: true }] };
-      const wsLogs = XLSX.utils.json_to_sheet(logRows);
-      wsLogs["!cols"] = [
-        { wch: 6 }, { wch: 28 }, { wch: 16 }, { wch: 24 }, { wch: 16 },
-        { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 16 },
-        { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 24 }
-      ];
-      XLSX.utils.book_append_sheet(wb, wsLogs, "سجل حضور الجلسة");
+      const wsLogs = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, wsLogs, msg("exportSheetName"));
 
-      const safeCourse = String(c?.course || "attendance").replace(/[^a-zA-Z0-9؀-ۿ_-]+/g, "_");
-      const safeKind = String(selKind || "Session").replace(/[^a-zA-Z0-9_-]+/g, "_");
-      const safeSec = selKind === "Section" ? `_${String(selSection || "").replace(/[^a-zA-Z0-9_-]+/g, "_")}` : "";
-      const safeSession = String(normalizeSessionName(sessionName)).replace(/[^a-zA-Z0-9؀-ۿ_-]+/g, "_");
-      const safeDev = String(selDevice || "Device1").replace(/[^a-zA-Z0-9_-]+/g, "_");
-      XLSX.writeFile(wb, `GEI_${safeCourse}_${safeKind}${safeSec}_${safeSession}_${safeDev}.xlsx`);
+      const safeCourse = String(c?.course || "attendance").replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, "_");
+      const safeKind = selKind === "Section" ? `Section_${selSection || "Sec"}` : "Lecture";
+      const safeSession = String(normalizeSessionName(sessionName)).replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, "_");
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `GEI_${safeCourse}_${safeKind}_${safeSession}_${dateStamp}.xlsx`);
     }
-
-    const SECTION_COLOR_CLASSES = ["sec-a1", "sec-a2", "sec-a3", "sec-a4", "sec-a5", "sec-a6"];
-
-    function getSectionBadgeClass(sec) {
-      const clean = String(sec || "").trim().toUpperCase();
-      if (!clean) return "";
-      const map = { A1: "sec-a1", A2: "sec-a2", A3: "sec-a3", A4: "sec-a4", A5: "sec-a5", A6: "sec-a6" };
-      if (map[clean]) return map[clean];
-      let hash = 0;
-      for (let i = 0; i < clean.length; i++) hash = clean.charCodeAt(i) + ((hash << 5) - hash);
-      return SECTION_COLOR_CLASSES[Math.abs(hash) % SECTION_COLOR_CLASSES.length];
-    }
-
-    function renderSectionBadge(sec, extraStyle = "") {
-      const clean = String(sec || "").trim();
-      if (!clean) return "-";
-      const cls = getSectionBadgeClass(clean);
-      const styleAttr = extraStyle ? ` style="${extraStyle}"` : "";
-      return `<span class="sec-badge ${cls}"${styleAttr}>${esc(clean)}</span>`;
-    }
-
-    function esc(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    window.addEventListener("beforeunload", () => {
-      if (isWaitingCardEnroll) {
-        cleanupCardScanSession(false);
-      }
-    });
 
     (async function init() {
-      setupPwaManifestAndWorker(buildAppIconPngDataUrl(192));
+      buildAppIconPngDataUrl(192);
       const { data: { session } } = await clientSb.auth.getSession();
-      if (session?.user) {
-        currentAuthUser = session.user;
-        role = session.user.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+      currentAuthUser = session?.user || null;
+      if (currentAuthUser) {
+        role = currentAuthUser.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
         subscribeSettingsRealtime();
       } else {
-        currentAuthUser = null;
         role = "student";
       }
+
+      const hashOrSearch = `${window.location.hash || ""} ${window.location.search || ""}`;
+      if (hashOrSearch.includes("type=recovery") || hashOrSearch.includes("recovery")) {
+        showRecoveryPasswordCard();
+      }
+
       applyRoleUI();
-      clientSb.auth.onAuthStateChange(async (event, sess) => {
-        currentAuthUser = sess?.user || null;
-        role = currentAuthUser
-          ? (currentAuthUser.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff")
-          : "student";
+      clientSb.auth.onAuthStateChange(async (event, authSession) => {
+        currentAuthUser = authSession?.user || null;
+        if (currentAuthUser) {
+          role = currentAuthUser.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+          subscribeSettingsRealtime();
+        } else {
+          role = "student";
+          unsubscribeSettingsRealtime();
+        }
         applyRoleUI();
         if (event === "PASSWORD_RECOVERY") {
-          const recCard = document.getElementById("recoveryPasswordCard");
-          if (recCard) recCard.style.display = "";
+          showRecoveryPasswordCard();
         }
-        if (currentAuthUser) subscribeSettingsRealtime();
-        else unsubscribeSettingsRealtime();
-        if (event === "SIGNED_OUT") {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
           selectedStudentIds.clear();
-          dismissRecoveryPasswordCard();
+          if (event !== "PASSWORD_RECOVERY") dismissRecoveryPasswordCard();
           await refreshAll();
         }
       });
