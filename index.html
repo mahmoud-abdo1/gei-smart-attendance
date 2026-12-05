@@ -607,6 +607,18 @@
       <div class="other-devices-bar staff-only" id="otherDevicesSummary" style="display:none;"></div>
     </section>
 
+    <!-- صندوق تصفية المواد بكود الطالب -->
+    <section class="card" id="studentCodeFilterCard">
+      <div class="card-header">
+        <h3 id="studentCodeFilterTitle">موادّي حسب الكود الجامعي</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="clearStudentCodeBtn" style="display:none;" onclick="clearStudentCodeFilter()">مسح الكود وعرض كل المواد</button>
+      </div>
+      <div class="toolbar">
+        <input type="text" id="studentCodeFilterInput" style="flex:1; min-width:220px;" placeholder="اكتب كودك الجامعي لعرض المواد الخاصة بك..." oninput="onStudentCodeFilterInput()" onkeydown="if(event.key==='Enter') onStudentCodeFilterInput()" />
+      </div>
+      <div id="studentCodeCoursesBox" style="display:none; margin-top:12px;"></div>
+    </section>
+
     <section class="stats staff-only" id="statsSection">
       <div class="stat-card">
         <div class="stat-label" data-i18n="statStudents">طلاب هذا القسم والفرقة والمادة</div>
@@ -666,7 +678,8 @@
         <div class="card-header">
           <h3 data-i18n="attLogTitle">سجل الحضور (حسب الجلسة الحالية فقط)</h3>
           <div class="toolbar">
-            <input type="text" id="attSearch" data-i18n-placeholder="searchPlaceholder" placeholder="بحث..." oninput="renderCurrentPathView()" />
+            <input type="text" id="attSearch" data-i18n-placeholder="searchPlaceholder" placeholder="بحث بالاسم أو الكود..." oninput="renderCurrentPathView()" />
+            <span id="studentFilterBadge" class="tag" style="display:none;"></span>
           </div>
         </div>
         <div class="table-wrap">
@@ -1387,6 +1400,11 @@
 
     function applyCloudSettingsPayload(d) {
       if (!d || typeof d !== "object") return;
+      const isStudentClient = !currentAuthUser || role === "student";
+      const prevStudentCourseId = selCourseId;
+      const prevStudentKind = selKind;
+      const prevStudentSection = selSection;
+
       if (Array.isArray(d.courses) && d.courses.length) courses = d.courses;
       if (Array.isArray(d.devices) && d.devices.length) devices = d.devices;
       openSessions = Array.isArray(d.openSessions) ? d.openSessions : [];
@@ -1402,6 +1420,27 @@
       studentCoursesMap = (d.studentCoursesMap && typeof d.studentCoursesMap === "object" && !Array.isArray(d.studentCoursesMap))
         ? { ...d.studentCoursesMap }
         : {};
+
+      if (isStudentClient) {
+        if (prevStudentCourseId && courses.some(c => c.id === prevStudentCourseId)) {
+          selCourseId = prevStudentCourseId;
+        } else if (typeof d.selCourseId === "string" && d.selCourseId && courses.some(c => c.id === d.selCourseId)) {
+          selCourseId = d.selCourseId;
+        }
+        if (prevStudentKind === "Lecture" || prevStudentKind === "Section") {
+          selKind = prevStudentKind;
+        }
+        if (typeof prevStudentSection === "string" && prevStudentSection) {
+          selSection = prevStudentSection;
+        }
+        localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(courses));
+        localStorage.setItem(STORAGE_KEYS.selCourseId, selCourseId);
+        localStorage.setItem(STORAGE_KEYS.selKind, selKind);
+        localStorage.setItem(STORAGE_KEYS.selSection, selSection);
+        localStorage.setItem(STORAGE_KEYS.studentSectionsMap, JSON.stringify(studentSectionsMap));
+        localStorage.setItem(STORAGE_KEYS.studentCoursesMap, JSON.stringify(studentCoursesMap));
+        return;
+      }
 
       if (selDevice && deviceSessionsMap[selDevice]) {
         loadDeviceSessionRecord(selDevice);
@@ -1476,6 +1515,12 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEYS.lang, lang);
+      if (!currentAuthUser || role === "student") {
+        localStorage.setItem(STORAGE_KEYS.selCourseId, selCourseId);
+        localStorage.setItem(STORAGE_KEYS.selKind, selKind);
+        localStorage.setItem(STORAGE_KEYS.selSection, selSection);
+        return;
+      }
       syncCurrentDeviceSessionRecord();
       writeLocalConfigCache();
       pushSettingsToCloud();
@@ -2086,22 +2131,28 @@
 
       if (!courses.length) return;
 
-      let activeCourse = getActiveCourse();
+      const codeFilterItems = activeStudentCodeFilter ? getStudentCoursesByCode(activeStudentCodeFilter) : [];
+      const scopedCourses = (activeStudentCodeFilter && codeFilterItems.length > 0)
+        ? codeFilterItems.map(item => item.courseObj).filter(cObj => courses.some(c => c.id === cObj.id))
+        : courses;
+      const effectivePool = scopedCourses.length > 0 ? scopedCourses : courses;
+
+      let activeCourse = effectivePool.find(c => c.id === selCourseId) || effectivePool[0] || getActiveCourse();
       selCourseId = activeCourse.id;
 
-      const depts = [...new Set(courses.map(c => c.dept))];
+      const depts = [...new Set(effectivePool.map(c => c.dept))];
       selDept.innerHTML = depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
-      selDept.value = activeCourse.dept;
+      selDept.value = depts.includes(activeCourse.dept) ? activeCourse.dept : depts[0];
 
-      const years = [...new Set(courses.filter(c => c.dept === selDept.value).map(c => c.year))];
+      const years = [...new Set(effectivePool.filter(c => c.dept === selDept.value).map(c => c.year))];
       selYear.innerHTML = years.map(y => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
       selYear.value = years.includes(activeCourse.year) ? activeCourse.year : years[0];
 
-      const filteredCourses = courses.filter(c => c.dept === selDept.value && c.year === selYear.value);
+      const filteredCourses = effectivePool.filter(c => c.dept === selDept.value && c.year === selYear.value);
       selCourse.innerHTML = filteredCourses.map(c => `<option value="${c.id}">${esc(c.course)}</option>`).join("");
       selCourse.value = filteredCourses.some(c => c.id === selCourseId) ? selCourseId : filteredCourses[0].id;
       selCourseId = selCourse.value;
-      activeCourse = getActiveCourse();
+      activeCourse = courses.find(c => c.id === selCourseId) || filteredCourses[0];
 
       selKindEl.value = selKind === "Section" ? "Section" : "Lecture";
       const isSection = selKindEl.value === "Section";
@@ -2111,6 +2162,13 @@
       selSectionEl.innerHTML = secList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
       selSection = secList.includes(selSection) ? selSection : secList[0];
       selSectionEl.value = selSection;
+
+      if (!currentAuthUser || role === "student") {
+        localStorage.setItem(STORAGE_KEYS.selCourseId, selCourseId);
+        localStorage.setItem(STORAGE_KEYS.selKind, selKind);
+        localStorage.setItem(STORAGE_KEYS.selSection, selSection);
+        return;
+      }
 
       if (!devices.includes(selDevice)) selDevice = devices[0] || "Device 1";
       selDeviceEl.innerHTML = devices.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
@@ -2528,6 +2586,11 @@
     function isLogInCurrentSession(log, c) {
       if (!c) return false;
       const tag = String(log.session_tag || log.section || "").trim();
+      if (!currentAuthUser || role === "student") {
+        const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
+        const courseKindPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} `;
+        return tag.startsWith(courseKindPrefix);
+      }
       const exactSession = getSessionScopeTag(c).trim();
       return tag === exactSession;
     }
@@ -2535,9 +2598,12 @@
     function deduplicateSessionLogsOnce(sessionLogs) {
       const seen = new Set();
       const unique = [];
+      const isStudentClient = !currentAuthUser || role === "student";
       for (const l of sessionLogs) {
         const uid = String(l.rfid_uid || "").trim().toUpperCase();
-        const key = l.student_id != null ? `ID:${l.student_id}` : `UID:${uid}`;
+        const stuKey = l.student_id != null ? `ID:${l.student_id}` : `UID:${uid}`;
+        const tagKey = isStudentClient ? `::TAG:${String(l.session_tag || l.section || "")}` : "";
+        const key = stuKey + tagKey;
         if (seen.has(key)) continue;
         seen.add(key);
         unique.push(l);
@@ -2568,6 +2634,7 @@
 
       renderRosterTable(sessionStudents, sessionLogs, c);
       renderAttendanceTable(sessionLogs, courseStudents);
+      renderStudentCodeCoursesUI();
       if (role === "developer" && currentAuthUser) renderPathsTable();
     }
 
@@ -2909,11 +2976,26 @@
         const name = st ? (st.full_name || st.name || "") : "";
         const code = st ? (st.student_code || st.code || "") : "";
         const uid = st?.card_uid || l.rfid_uid || "";
+        const sLabel = extractSessionLabelFromTag(l.session_tag || l.section || "");
         return !q ||
           (isStaffOrDev && uid.toLowerCase().includes(q)) ||
           name.toLowerCase().includes(q) ||
-          code.toLowerCase().includes(q);
+          code.toLowerCase().includes(q) ||
+          sLabel.toLowerCase().includes(q);
       });
+
+      const filterBadge = document.getElementById("studentFilterBadge");
+      if (filterBadge) {
+        if (!isStaffOrDev && q) {
+          filterBadge.style.display = "";
+          filterBadge.textContent = lang === "ar"
+            ? `عدد مرات الحضور المطابقة: ${filtered.length}`
+            : `Matching Attendance: ${filtered.length}`;
+        } else {
+          filterBadge.style.display = "none";
+          filterBadge.textContent = "";
+        }
+      }
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="${isStaffOrDev ? 9 : 6}">${t("noLogs")}</td></tr>`;
@@ -3825,6 +3907,319 @@
       }
     });
 
+
+    let activeStudentCodeFilter = "";
+
+    function parseSessionTagParts(tag) {
+      const clean = String(tag || "").trim();
+      const sessionMatch = clean.match(/\(([^()]+)\)\s*$/);
+      const sessionLabel = sessionMatch ? sessionMatch[1].trim() : "";
+      const withoutSession = sessionMatch ? clean.slice(0, sessionMatch.index).trim() : clean;
+
+      const devMatch = withoutSession.match(/\[([^\[\]]+)\]\s*$/);
+      const deviceLabel = devMatch ? devMatch[1].trim() : "";
+      const beforeDev = devMatch ? withoutSession.slice(0, devMatch.index).trim() : withoutSession;
+
+      const dashIdx = beforeDev.lastIndexOf(" - ");
+      const pathPart = dashIdx >= 0 ? beforeDev.slice(0, dashIdx).trim() : beforeDev;
+      const kindPart = dashIdx >= 0 ? beforeDev.slice(dashIdx + 3).trim() : "";
+
+      const pathSegs = pathPart.split(" | ").map(s => s.trim());
+      const dept = pathSegs[0] || "";
+      const year = pathSegs[1] || "";
+      const courseName = pathSegs[2] || "";
+
+      let kind = "Lecture";
+      let section = "";
+      const secMatch = kindPart.match(/^Section\s*\(([^()]+)\)$/i);
+      if (secMatch) {
+        kind = "Section";
+        section = secMatch[1].trim();
+      } else if (/^Lecture$/i.test(kindPart)) {
+        kind = "Lecture";
+      }
+
+      return { dept, year, courseName, kind, section, deviceLabel, sessionLabel, rawTag: clean };
+    }
+
+    function getStudentCoursesByCode(rawCode) {
+      const codeNorm = String(rawCode || "").trim().toLowerCase();
+      if (!codeNorm) return [];
+
+      const matchedStudents = allStudents.filter(s =>
+        String(s.student_code || s.code || "").trim().toLowerCase() === codeNorm
+      );
+      const matchedStudentIds = new Set(matchedStudents.map(s => String(s.id)));
+
+      const courseMap = new Map();
+      const registerCourseEntry = ({ dept, year, courseName, kind, section, sessionKey }) => {
+        const matchedCourseObj = courses.find(c =>
+          (!dept || String(c.dept || "").trim().toLowerCase() === String(dept).trim().toLowerCase()) &&
+          (!year || String(c.year || "").trim().toLowerCase() === String(year).trim().toLowerCase()) &&
+          String(c.course || "").trim().toLowerCase() === String(courseName || "").trim().toLowerCase()
+        ) || courses.find(c =>
+          String(c.course || "").trim().toLowerCase() === String(courseName || "").trim().toLowerCase()
+        );
+
+        const cObj = matchedCourseObj || (courseName ? {
+          id: "dyn_" + encodeURIComponent(`${dept || ""}_${year || ""}_${courseName}`),
+          dept: dept || "",
+          year: year || "",
+          course: courseName,
+          sections: section ? [section] : []
+        } : null);
+
+        if (!cObj) return;
+        const key = cObj.id;
+        if (!courseMap.has(key)) {
+          courseMap.set(key, {
+            courseObj: cObj,
+            kinds: new Set(),
+            sections: new Set(),
+            sessions: new Set()
+          });
+        }
+        const entry = courseMap.get(key);
+        if (kind) entry.kinds.add(kind);
+        if (section) entry.sections.add(section);
+        if (sessionKey) entry.sessions.add(sessionKey);
+      };
+
+      matchedStudents.forEach(st => {
+        const meta = parseStudentMeta(st);
+        const extra = Array.isArray(studentCoursesMap[st.id]) ? studentCoursesMap[st.id] : [];
+        const candidates = [];
+        if (meta.course && meta.course !== "AllCourses") {
+          candidates.push({ dept: meta.dept, year: meta.year, courseName: meta.course, section: meta.section });
+        }
+        extra.forEach(item => {
+          if (item && item.course) {
+            candidates.push({ dept: item.dept, year: item.year, courseName: item.course, section: meta.section });
+          }
+        });
+        if (!candidates.length && meta.dept && meta.year && meta.course === "AllCourses") {
+          courses
+            .filter(c => c.dept === meta.dept && c.year === meta.year)
+            .forEach(c => candidates.push({ dept: c.dept, year: c.year, courseName: c.course, section: meta.section }));
+        }
+        candidates.forEach(cand => registerCourseEntry({
+          dept: cand.dept,
+          year: cand.year,
+          courseName: cand.courseName,
+          kind: cand.section ? "Section" : "Lecture",
+          section: cand.section,
+          sessionKey: ""
+        }));
+      });
+
+      allLogs.forEach(l => {
+        const logCode = String(l.student_code || l.code || "").trim().toLowerCase();
+        const byId = l.student_id != null && matchedStudentIds.has(String(l.student_id));
+        const byCode = Boolean(logCode && logCode === codeNorm);
+        if (!byId && !byCode) return;
+
+        const parsed = parseSessionTagParts(l.session_tag || l.section || "");
+        if (parsed.courseName) {
+          registerCourseEntry({
+            dept: parsed.dept,
+            year: parsed.year,
+            courseName: parsed.courseName,
+            kind: parsed.kind,
+            section: parsed.section,
+            sessionKey: parsed.rawTag || String(l.id)
+          });
+        }
+      });
+
+      const result = [...courseMap.values()].map(entry => {
+        const cObj = entry.courseObj;
+        const coursePrefix = `${cObj.dept} | ${cObj.year} | ${cObj.course} - `;
+        const allCourseSessionTags = new Set();
+        allLogs.forEach(l => {
+          const tag = String(l.session_tag || l.section || "").trim();
+          if (tag.startsWith(coursePrefix)) {
+            allCourseSessionTags.add(tag);
+          }
+        });
+        entry.sessions.forEach(sTag => {
+          if (sTag) allCourseSessionTags.add(sTag);
+        });
+        const attendedCount = entry.sessions.size;
+        const totalSessionsCount = allCourseSessionTags.size;
+        const attendancePct = totalSessionsCount > 0
+          ? Math.min(100, Math.round((attendedCount / totalSessionsCount) * 100))
+          : 0;
+        return {
+          ...entry,
+          attendedCount,
+          totalSessionsCount,
+          attendancePct
+        };
+      });
+
+      return result;
+    }
+
+    function selectStudentCourseFromFilter(courseId, preferredKind = "", preferredSection = "") {
+      if (!courseId || !courses.some(c => c.id === courseId)) return;
+      selCourseId = courseId;
+      if (preferredKind === "Lecture" || preferredKind === "Section") {
+        selKind = preferredKind;
+      }
+      if (preferredSection) {
+        selSection = preferredSection;
+      }
+      saveState();
+      renderSelectors();
+      renderCurrentPathView();
+      renderStudentCodeCoursesUI();
+    }
+
+    function renderStudentCodeCoursesUI() {
+      const box = document.getElementById("studentCodeCoursesBox");
+      const clearBtn = document.getElementById("clearStudentCodeBtn");
+      const titleEl = document.getElementById("studentCodeFilterTitle");
+      const inputEl = document.getElementById("studentCodeFilterInput");
+      if (!box) return;
+
+      const code = String(activeStudentCodeFilter || "").trim();
+      if (inputEl && document.activeElement !== inputEl && inputEl.value !== code) {
+        inputEl.value = code;
+      }
+
+      if (titleEl) {
+        titleEl.textContent = lang === "ar" ? "موادّي حسب الكود الجامعي" : "My Courses by Student Code";
+      }
+      if (inputEl) {
+        inputEl.placeholder = lang === "ar"
+          ? "اكتب كودك الجامعي لتصفية المواد الخاصة بك..."
+          : "Enter your student code to filter your courses...";
+      }
+      if (clearBtn) {
+        clearBtn.textContent = lang === "ar" ? "مسح الكود وعرض كل المواد" : "Clear Code & Show All";
+        clearBtn.style.display = code ? "" : "none";
+      }
+
+      if (!code) {
+        box.style.display = "none";
+        box.innerHTML = "";
+        return;
+      }
+
+      const items = getStudentCoursesByCode(code);
+      box.style.display = "";
+
+      if (!items.length) {
+        box.innerHTML = `<div class="alert show warn" style="margin-top:0;">${
+          lang === "ar"
+            ? `لم يتم العثور على مواد مرتبطة بالكود (${esc(code)}) حالياً.`
+            : `No courses found linked to code (${esc(code)}) yet.`
+        }</div>`;
+        return;
+      }
+
+      const totalAttendedAll = items.reduce((acc, it) => acc + (it.attendedCount || 0), 0);
+      const totalSessionsAll = items.reduce((acc, it) => acc + (it.totalSessionsCount || 0), 0);
+      const overallPct = totalSessionsAll > 0
+        ? Math.min(100, Math.round((totalAttendedAll / totalSessionsAll) * 100))
+        : 0;
+
+      const chips = items.map(item => {
+        const cObj = item.courseObj;
+        const isActive = cObj.id === selCourseId;
+        const secArr = [...item.sections];
+        const firstSec = secArr[0] || "";
+        const firstKind = secArr.length ? "Section" : ([...item.kinds][0] || "Lecture");
+        const secText = secArr.length ? ` (${secArr.join(", ")})` : "";
+        const summaryText = item.totalSessionsCount > 0
+          ? ` — ${item.attendedCount}/${item.totalSessionsCount} ${lang === "ar" ? "جلسة" : "sessions"} (${item.attendancePct}%)`
+          : ` — ${item.attendedCount} ${lang === "ar" ? "حضور" : "attended"}`;
+        return `
+          <button
+            type="button"
+            class="btn ${isActive ? "btn-primary" : "btn-ghost"} btn-sm"
+            onclick="selectStudentCourseFromFilter('${esc(cObj.id)}', '${esc(firstKind)}', '${esc(firstSec)}')"
+          >
+            ${esc(cObj.course)}${esc(secText)}${esc(summaryText)}
+          </button>
+        `;
+      }).join("");
+
+      const summaryCards = items.map(item => {
+        const cObj = item.courseObj;
+        const secArr = [...item.sections];
+        const secLabel = secArr.length ? ` • ${lang === "ar" ? "سكشن" : "Sec"}: ${secArr.join(", ")}` : "";
+        const ratioText = item.totalSessionsCount > 0
+          ? `${item.attendedCount} / ${item.totalSessionsCount} (${item.attendancePct}%)`
+          : `${item.attendedCount} ${lang === "ar" ? "حضور" : "attended"}`;
+        return `
+          <div style="background:#080f1e; border:1px solid var(--border); border-radius:10px; padding:10px 12px; min-width:190px; flex:1;">
+            <div style="font-size:13px; font-weight:700; color:#fff;">${esc(cObj.course)}</div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${esc(cObj.year || "")}${esc(secLabel)}</div>
+            <div style="font-size:13px; font-weight:800; color:#6ee7b7; margin-top:6px;">
+              ${lang === "ar" ? "حضورك في المادة:" : "Your Attendance:"} ${esc(ratioText)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          <span>
+            ${lang === "ar"
+              ? `المواد المرتبطة بالكود (${esc(code)}) — عدد المواد: ${items.length}`
+              : `Courses linked to code (${esc(code)}) — Total: ${items.length}`}
+          </span>
+          <span class="tag" style="background:var(--success-bg); color:#6ee7b7;">
+            ${lang === "ar"
+              ? `إجمالي حضورك: ${totalAttendedAll} / ${totalSessionsAll} (${overallPct}%)`
+              : `Total Attendance: ${totalAttendedAll} / ${totalSessionsAll} (${overallPct}%)`}
+          </span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">${chips}</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">${summaryCards}</div>
+      `;
+    }
+
+    function onStudentCodeFilterInput() {
+      const inp = document.getElementById("studentCodeFilterInput");
+      activeStudentCodeFilter = (inp?.value || "").trim();
+
+      const attSearchEl = document.getElementById("attSearch");
+      if (attSearchEl && activeStudentCodeFilter) {
+        attSearchEl.value = activeStudentCodeFilter;
+      }
+
+      if (activeStudentCodeFilter) {
+        const matchedCourses = getStudentCoursesByCode(activeStudentCodeFilter);
+        if (matchedCourses.length > 0 && !matchedCourses.some(m => m.courseObj.id === selCourseId)) {
+          const first = matchedCourses[0];
+          const secArr = [...first.sections];
+          selCourseId = first.courseObj.id;
+          if (secArr.length) {
+            selKind = "Section";
+            selSection = secArr[0];
+          }
+          saveState();
+        }
+      }
+
+      renderSelectors();
+      renderCurrentPathView();
+      renderStudentCodeCoursesUI();
+    }
+
+    function clearStudentCodeFilter() {
+      activeStudentCodeFilter = "";
+      const inp = document.getElementById("studentCodeFilterInput");
+      if (inp) inp.value = "";
+      const attSearchEl = document.getElementById("attSearch");
+      if (attSearchEl) attSearchEl.value = "";
+      renderSelectors();
+      renderCurrentPathView();
+      renderStudentCodeCoursesUI();
+    }
+
     (async function init() {
       setupPwaManifestAndWorker(buildAppIconPngDataUrl(192));
       const { data: { session } } = await clientSb.auth.getSession();
@@ -3856,6 +4251,16 @@
       });
       applyLanguage();
       await refreshAll();
+      if (!currentAuthUser || role === "student") {
+        const savedC = localStorage.getItem(STORAGE_KEYS.selCourseId);
+        const savedK = localStorage.getItem(STORAGE_KEYS.selKind);
+        const savedS = localStorage.getItem(STORAGE_KEYS.selSection);
+        if (savedC && courses.some(c => c.id === savedC)) selCourseId = savedC;
+        if (savedK === "Lecture" || savedK === "Section") selKind = savedK;
+        if (typeof savedS === "string" && savedS) selSection = savedS;
+        renderSelectors();
+        renderCurrentPathView();
+      }
     })();
   </script>
 </body>
