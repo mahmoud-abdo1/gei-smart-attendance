@@ -826,11 +826,18 @@
     <section id="tab-developer" class="tab-panel">
       <div class="card">
         <div class="card-header">
-          <h3>إضافة حساب دكتور جديد</h3>
+          <h3 id="createAccountCardTitle">إضافة حساب دكتور جديد</h3>
         </div>
         <div class="form-grid">
+          <div class="field" id="newAccountRoleField">
+            <label for="newAccountRole">نوع الحساب</label>
+            <select id="newAccountRole" onchange="onNewAccountRoleChange()">
+              <option value="doctor" selected>دكتور</option>
+              <option value="extra_developer">مطور إضافي</option>
+            </select>
+          </div>
           <div class="field">
-            <label for="newDocEmail">البريد الإلكتروني للدكتور</label>
+            <label for="newDocEmail">البريد الإلكتروني</label>
             <input type="email" id="newDocEmail" />
           </div>
           <div class="field">
@@ -1138,6 +1145,7 @@
 
     let lang = localStorage.getItem(STORAGE_KEYS.lang) || "ar";
     let role = "student";
+    let isPrimaryDeveloper = false;
     let activeSbUrl = localStorage.getItem(STORAGE_KEYS.sbUrl) || SUPABASE_URL;
     let activeSbKey = localStorage.getItem(STORAGE_KEYS.sbKey) || SUPABASE_KEY;
     let clientSb = supabase.createClient(activeSbUrl, activeSbKey);
@@ -1174,9 +1182,71 @@
     let pendingConfirmAction = null;
     let lastDeletedRecord = null;
     let undoTimer = null;
+    const alertTimersMap = {};
 
     document.getElementById("cfgUrl").value = activeSbUrl;
     document.getElementById("cfgKey").value = activeSbKey;
+
+    async function resolveUserRole(user) {
+      if (!user || !user.email) {
+        isPrimaryDeveloper = false;
+        return "student";
+      }
+      const userEmail = user.email.trim().toLowerCase();
+      if (userEmail === DEV_EMAIL.trim().toLowerCase()) {
+        isPrimaryDeveloper = true;
+        return "developer";
+      }
+      isPrimaryDeveloper = false;
+      try {
+        const { data, error } = await clientSb
+          .from("extra_developers")
+          .select("email")
+          .eq("email", userEmail)
+          .maybeSingle();
+        if (!error && data?.email) {
+          return "developer";
+        }
+      } catch (_) {}
+      return "staff";
+    }
+
+    function syncDeveloperAccountCreatorUI() {
+      const roleSelect = document.getElementById("newAccountRole");
+      const roleField = document.getElementById("newAccountRoleField");
+      const btn = document.getElementById("createDocBtn");
+      const cardTitle = document.getElementById("createAccountCardTitle");
+      if (!roleSelect) return;
+
+      const extraOption = roleSelect.querySelector('option[value="extra_developer"]');
+      if (extraOption) {
+        extraOption.hidden = !isPrimaryDeveloper;
+        extraOption.disabled = !isPrimaryDeveloper;
+      }
+
+      if (!isPrimaryDeveloper) {
+        roleSelect.value = "doctor";
+        if (roleField) roleField.style.display = "none";
+        if (cardTitle) cardTitle.textContent = "إضافة حساب دكتور جديد";
+        if (btn) btn.textContent = "إنشاء حساب دكتور";
+      } else {
+        if (roleField) roleField.style.display = "";
+        if (cardTitle) cardTitle.textContent = "إضافة حساب دكتور / مطور";
+        onNewAccountRoleChange();
+      }
+    }
+
+    function onNewAccountRoleChange() {
+      const roleSelect = document.getElementById("newAccountRole");
+      const btn = document.getElementById("createDocBtn");
+      if (!roleSelect || !btn) return;
+      if (!isPrimaryDeveloper && roleSelect.value === "extra_developer") {
+        roleSelect.value = "doctor";
+      }
+      btn.textContent = roleSelect.value === "extra_developer"
+        ? "إنشاء حساب مطور"
+        : "إنشاء حساب دكتور";
+    }
 
     function buildAppIconPngDataUrl(size) {
       const svgMarkup = `
@@ -1842,7 +1912,8 @@
 
     function applyRoleUI() {
       const emailSuffix = currentAuthUser?.email ? ` (${currentAuthUser.email})` : "";
-      const label = (lang === "ar" ? `الوضع الحالي: ${t("roleNames")[role]}` : `Current Mode: ${t("roleNames")[role]}`) + emailSuffix;
+      const roleTitle = t("roleNames")[role];
+      const label = (lang === "ar" ? `الوضع الحالي: ${roleTitle}` : `Current Mode: ${roleTitle}`) + emailSuffix;
       document.getElementById("roleBadge").textContent = label;
       const isStaffOrDev = Boolean(currentAuthUser) && (role === "staff" || role === "developer");
       const isDev = Boolean(currentAuthUser) && role === "developer";
@@ -1853,6 +1924,7 @@
         el.style.display = isStaffOrDev ? "" : "none";
       });
       document.querySelectorAll(".dev-only").forEach(el => { el.style.display = isDev ? "" : "none"; });
+      syncDeveloperAccountCreatorUI();
       const chainTitleEl = document.querySelector('[data-i18n="chainTitle"]');
       if (chainTitleEl) {
         chainTitleEl.textContent = isStaffOrDev
@@ -1880,6 +1952,7 @@
       } else {
         if (isWaitingCardEnroll) cleanupCardScanSession(true);
         if (tabId === "tab-developer") {
+          syncDeveloperAccountCreatorUI();
           populateStructureSelectors();
           toggleNewCourseSectionInput();
           renderPathsTable();
@@ -1908,7 +1981,7 @@
           return;
         }
         currentAuthUser = data.user || null;
-        role = currentAuthUser?.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+        role = await resolveUserRole(currentAuthUser);
         emailEl.value = "";
         passwordEl.value = "";
         applyRoleUI();
@@ -1923,6 +1996,7 @@
       await clientSb.auth.signOut();
       currentAuthUser = null;
       role = "student";
+      isPrimaryDeveloper = false;
       selectedStudentIds.clear();
       dismissRecoveryPasswordCard();
       applyRoleUI();
@@ -1934,14 +2008,26 @@
         showAlert("docAuthAlert", "err", "هذه الصلاحية متاحة لحساب المطور فقط.");
         return;
       }
-      const email = document.getElementById("newDocEmail").value.trim();
-      const password = document.getElementById("newDocPassword").value;
+      const emailInput = document.getElementById("newDocEmail");
+      const passwordInput = document.getElementById("newDocPassword");
+      const roleSelect = document.getElementById("newAccountRole");
+
+      const email = (emailInput?.value || "").trim();
+      const password = passwordInput?.value || "";
+      const selectedRole = isPrimaryDeveloper ? (roleSelect?.value || "doctor") : "doctor";
+
       if (!email || password.length < 6) {
         showAlert("docAuthAlert", "err", "أدخل إيميل صحيح وكلمة مرور 6 أحرف فأكثر.");
         return;
       }
+
+      if (selectedRole === "extra_developer" && !isPrimaryDeveloper) {
+        showAlert("docAuthAlert", "err", "إضافة مطور متاحة للمطور الأصلي فقط.");
+        return;
+      }
+
       const redirectUrl = `${window.location.origin}${window.location.pathname}`;
-      const { error } = await authCreatorClient.auth.signUp({
+      const { data, error } = await authCreatorClient.auth.signUp({
         email,
         password,
         options: {
@@ -1951,13 +2037,46 @@
           }
         }
       });
+
       if (error) {
         showAlert("docAuthAlert", "err", error.message);
         return;
       }
-      document.getElementById("newDocEmail").value = "";
-      document.getElementById("newDocPassword").value = "";
-      showAlert("docAuthAlert", "ok", `تم إنشاء حساب الدكتور (${email}) وإرسال رابط التفعيل الموجه لصفحة الموقع.`);
+
+      const isExistingUser = Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
+      if (isExistingUser) {
+        showAlert(
+          "docAuthAlert",
+          "warn",
+          `البريد الإلكتروني (${email}) مسجّل بالفعل في النظام (لم يتم إنشاء حساب جديد أو تعديل كلمة المرور الحالية).`
+        );
+        return;
+      }
+
+      if (selectedRole === "extra_developer") {
+        const { error: extraDevError } = await clientSb
+          .from("extra_developers")
+          .insert([{ email: email.toLowerCase() }]);
+
+        if (extraDevError) {
+          showAlert(
+            "docAuthAlert",
+            "err",
+            `تم إنشاء الحساب في المصادقة ولكن تعذرت إضافة صلاحية المطور: ${extraDevError.message}`
+          );
+          return;
+        }
+      }
+
+      if (emailInput) emailInput.value = "";
+      if (passwordInput) passwordInput.value = "";
+      showAlert(
+        "docAuthAlert",
+        "ok",
+        selectedRole === "extra_developer"
+          ? `تم إنشاء حساب المطور (${email}) وإرسال رابط التفعيل الموجه لصفحة الموقع.`
+          : `تم إنشاء حساب الدكتور (${email}) وإرسال رابط التفعيل الموجه لصفحة الموقع.`
+      );
     }
 
     function showAlert(id, type, msg) {
@@ -1965,11 +2084,22 @@
       if (!el) return;
       el.className = `alert show ${type}`;
       el.textContent = msg;
+
+      if (alertTimersMap[id]) {
+        clearTimeout(alertTimersMap[id]);
+      }
+      alertTimersMap[id] = setTimeout(() => {
+        clearAlert(id);
+      }, 4000);
     }
 
     function clearAlert(id) {
       const el = document.getElementById(id);
       if (!el) return;
+      if (alertTimersMap[id]) {
+        clearTimeout(alertTimersMap[id]);
+        delete alertTimersMap[id];
+      }
       el.className = "alert";
       el.textContent = "";
     }
@@ -4293,18 +4423,17 @@
       const { data: { session } } = await clientSb.auth.getSession();
       if (session?.user) {
         currentAuthUser = session.user;
-        role = session.user.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff";
+        role = await resolveUserRole(session.user);
       } else {
         currentAuthUser = null;
         role = "student";
+        isPrimaryDeveloper = false;
       }
       subscribeSettingsRealtime();
       applyRoleUI();
       clientSb.auth.onAuthStateChange(async (event, sess) => {
         currentAuthUser = sess?.user || null;
-        role = currentAuthUser
-          ? (currentAuthUser.email?.toLowerCase() === DEV_EMAIL.toLowerCase() ? "developer" : "staff")
-          : "student";
+        role = await resolveUserRole(currentAuthUser);
         applyRoleUI();
         if (event === "PASSWORD_RECOVERY") {
           const recCard = document.getElementById("recoveryPasswordCard");
