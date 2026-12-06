@@ -988,6 +988,7 @@
       openSessions: "gei_open_sessions_v12",
       deviceSessionsMap: "gei_device_sessions_map_v12",
       logSessionsMap: "gei_log_sessions_map_v12",
+      sessionIdleExpiryMap: "gei_session_idle_expiry_map_v12",
       studentSectionsMap: "gei_student_sections_map_v12",
       studentCoursesMap: "gei_student_courses_map_v12"
     };
@@ -1172,6 +1173,9 @@
     let openSessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.openSessions) || "[]");
     let deviceSessionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.deviceSessionsMap) || "{}");
     let logSessionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.logSessionsMap) || "{}");
+    let sessionIdleExpiryMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.sessionIdleExpiryMap) || "{}");
+    const SESSION_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+    let idleSessionWatcherInterval = null;
     let studentSectionsMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentSectionsMap) || "{}");
     let studentCoursesMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.studentCoursesMap) || "{}");
 
@@ -1375,8 +1379,89 @@
       return clean || "Session 1";
     }
 
+    function getSessionIdleRemainingMs(targetName = sessionName) {
+      const key = buildSessionKeyWithName(targetName);
+      if (!openSessions.includes(key)) return 0;
+      const exp = Number(sessionIdleExpiryMap[key] || 0);
+      if (!exp) return SESSION_IDLE_TIMEOUT_MS;
+      return Math.max(0, exp - Date.now());
+    }
+
+    function formatRemainingIdleTime(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function armSessionIdleTimerForKey(key, fromMs = Date.now()) {
+      if (!key) return;
+      sessionIdleExpiryMap[key] = fromMs + SESSION_IDLE_TIMEOUT_MS;
+    }
+
+    function clearSessionIdleTimerForKey(key) {
+      if (!key) return;
+      delete sessionIdleExpiryMap[key];
+    }
+
+    function refreshCurrentSessionIdleActivity() {
+      const key = getSessionKey();
+      if (openSessions.includes(key)) {
+        armSessionIdleTimerForKey(key, Date.now());
+      }
+    }
+
+    async function enforceExpiredSessionIdleTimeouts() {
+      const now = Date.now();
+      let changed = false;
+      const expiredKeys = [];
+
+      for (const key of [...openSessions]) {
+        const exp = Number(sessionIdleExpiryMap[key] || 0);
+        if (exp > 0 && now >= exp) {
+          expiredKeys.push(key);
+        } else if (!exp) {
+          sessionIdleExpiryMap[key] = now + SESSION_IDLE_TIMEOUT_MS;
+          changed = true;
+        }
+      }
+
+      if (expiredKeys.length > 0) {
+        openSessions = openSessions.filter(k => !expiredKeys.includes(k));
+        expiredKeys.forEach(k => clearSessionIdleTimerForKey(k));
+        changed = true;
+      }
+
+      if (changed) {
+        syncCurrentDeviceSessionRecord();
+        writeLocalConfigCache();
+        syncSavedSessionsDropdown();
+        updateContextBanner();
+        renderCurrentPathView();
+        if (currentAuthUser && (role === "staff" || role === "developer")) {
+          await pushSettingsToCloud();
+          if (expiredKeys.includes(getSessionKey())) {
+            showAlert("sessionAlert", "warn", lang === "ar"
+              ? "تم إغلاق الجلسة تلقائياً لمرور 15 دقيقة دون تسجيل أي كارنيه."
+              : "Session automatically closed after 15 minutes of inactivity.");
+          }
+        }
+      } else if (openSessions.includes(getSessionKey())) {
+        updateContextBanner();
+      }
+    }
+
     function isSessionCurrentlyOpen(targetName = sessionName) {
-      return openSessions.includes(buildSessionKeyWithName(targetName));
+      const key = buildSessionKeyWithName(targetName);
+      if (!openSessions.includes(key)) return false;
+      const exp = Number(sessionIdleExpiryMap[key] || 0);
+      if (exp > 0 && Date.now() >= exp) {
+        openSessions = openSessions.filter(k => k !== key);
+        clearSessionIdleTimerForKey(key);
+        writeLocalConfigCache();
+        return false;
+      }
+      return true;
     }
 
     function syncCurrentDeviceSessionRecord() {
@@ -1425,6 +1510,7 @@
       localStorage.setItem(STORAGE_KEYS.openSessions, JSON.stringify(openSessions));
       localStorage.setItem(STORAGE_KEYS.deviceSessionsMap, JSON.stringify(deviceSessionsMap));
       localStorage.setItem(STORAGE_KEYS.logSessionsMap, JSON.stringify(logSessionsMap));
+      localStorage.setItem(STORAGE_KEYS.sessionIdleExpiryMap, JSON.stringify(sessionIdleExpiryMap));
       localStorage.setItem(STORAGE_KEYS.studentSectionsMap, JSON.stringify(studentSectionsMap));
       localStorage.setItem(STORAGE_KEYS.studentCoursesMap, JSON.stringify(studentCoursesMap));
     }
@@ -1450,6 +1536,7 @@
             openSessions,
             deviceSessionsMap,
             logSessionsMap,
+            sessionIdleExpiryMap,
             studentSectionsMap,
             studentCoursesMap
           },
@@ -1481,6 +1568,9 @@
         : {};
       logSessionsMap = (d.logSessionsMap && typeof d.logSessionsMap === "object" && !Array.isArray(d.logSessionsMap))
         ? { ...d.logSessionsMap }
+        : {};
+      sessionIdleExpiryMap = (d.sessionIdleExpiryMap && typeof d.sessionIdleExpiryMap === "object" && !Array.isArray(d.sessionIdleExpiryMap))
+        ? { ...d.sessionIdleExpiryMap }
         : {};
       studentSectionsMap = (d.studentSectionsMap && typeof d.studentSectionsMap === "object" && !Array.isArray(d.studentSectionsMap))
         ? { ...d.studentSectionsMap }
@@ -2616,9 +2706,14 @@
 
       const isOpen = isSessionCurrentlyOpen();
       const badge = document.getElementById("sessionLockBadge");
-      badge.textContent = isOpen
-        ? (lang === "ar" ? "الجلسة مفتوحة" : "Session Open")
-        : (lang === "ar" ? "الجلسة مغلقة" : "Session Closed");
+      if (isOpen) {
+        const remText = formatRemainingIdleTime(getSessionIdleRemainingMs());
+        badge.textContent = lang === "ar"
+          ? `الجلسة مفتوحة • إغلاق تلقائي بعد ${remText}`
+          : `Session Open • Auto-close in ${remText}`;
+      } else {
+        badge.textContent = lang === "ar" ? "الجلسة مغلقة" : "Session Closed";
+      }
       badge.style.background = isOpen ? "var(--success-bg)" : "var(--danger-bg)";
       badge.style.color = isOpen ? "#6ee7b7" : "#fca5a5";
 
@@ -3193,8 +3288,10 @@
       const key = getSessionKey();
       if (open) {
         if (!openSessions.includes(key)) openSessions.push(key);
+        armSessionIdleTimerForKey(key, Date.now());
       } else {
         openSessions = openSessions.filter(k => k !== key);
+        clearSessionIdleTimerForKey(key);
       }
       saveState();
       syncSavedSessionsDropdown();
@@ -3302,6 +3399,7 @@
           saveState();
         }
 
+        refreshCurrentSessionIdleActivity();
         document.getElementById("attUid").value = "";
         await fetchLogs();
         syncSavedSessionsDropdown();
@@ -4457,6 +4555,11 @@
         if (typeof savedS === "string" && savedS) selSection = savedS;
         renderSelectors();
         renderCurrentPathView();
+      }
+      if (!idleSessionWatcherInterval) {
+        idleSessionWatcherInterval = setInterval(() => {
+          enforceExpiredSessionIdleTimeouts();
+        }, 1000);
       }
     })();
   </script>
