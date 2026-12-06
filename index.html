@@ -1941,6 +1941,22 @@
         return;
       }
 
+      const { data: userCheckData, error: userCheckError } = await clientSb.rpc("check_auth_user_exists", {
+        p_email: email
+      });
+
+      if (userCheckError) {
+        showAlert("loginAlert", "err", "تعذر التحقق من وجود الحساب: " + userCheckError.message);
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      if (userCheckData === false) {
+        showAlert("loginAlert", "err", `البريد الإلكتروني (${email}) غير مسجّل في النظام.`);
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
       const redirectUrl = `${window.location.origin}${window.location.pathname}`;
       const { error } = await clientSb.auth.resetPasswordForEmail(email, {
         redirectTo: redirectUrl
