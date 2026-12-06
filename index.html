@@ -2039,6 +2039,21 @@
       return courses.find(c => c.id === selCourseId) || courses[0] || null;
     }
 
+    function getCourseMergedSections(c) {
+      if (!c) return [];
+      const set = new Set(Array.isArray(c.sections) ? c.sections.filter(Boolean).map(s => String(s).trim()) : []);
+      allStudents.forEach(st => {
+        if (isStudentInCourseScope(st, c)) {
+          const stSec = getStudentSection(st);
+          if (stSec) set.add(stSec);
+        }
+      });
+      if (!set.size) {
+        ["A1", "A2", "A3"].forEach(s => set.add(s));
+      }
+      return [...set].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+    }
+
     function getAllAvailableSections(c) {
       const set = new Set(["A1", "A2", "A3"]);
       if (c && Array.isArray(c.sections)) {
@@ -2158,7 +2173,7 @@
       const isSection = selKindEl.value === "Section";
       document.getElementById("sectionBox").style.display = isSection ? "" : "none";
 
-      const secList = activeCourse.sections && activeCourse.sections.length ? activeCourse.sections : ["A1", "A2", "A3"];
+      const secList = getCourseMergedSections(activeCourse);
       selSectionEl.innerHTML = secList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
       selSection = secList.includes(selSection) ? selSection : secList[0];
       selSectionEl.value = selSection;
@@ -3639,19 +3654,22 @@
 
     function renderPathsTable() {
       const tbody = document.getElementById("pathsBody");
-      tbody.innerHTML = courses.map((c, i) => `
+      tbody.innerHTML = courses.map((c, i) => {
+        const mergedSecs = getCourseMergedSections(c);
+        return `
         <tr>
           <td>${i + 1}</td>
           <td>${esc(c.dept)}</td>
           <td>${esc(c.year)}</td>
           <td><strong>${esc(c.course)}</strong></td>
-          <td>${(c.sections || []).map(s => renderSectionBadge(s, "margin-inline-start:0;margin-inline-end:4px;")).join("")}</td>
+          <td>${mergedSecs.map(s => renderSectionBadge(s, "margin-inline-start:0;margin-inline-end:4px;")).join("")}</td>
           <td>
             <button type="button" class="btn btn-ghost btn-sm" onclick="focusCourse('${c.id}')">${lang === "ar" ? "تحديد" : "Select"}</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">${lang === "ar" ? "حذف" : "Delete"}</button>
           </td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function focusCourse(id) {
@@ -4119,10 +4137,6 @@
       }
 
       const totalAttendedAll = items.reduce((acc, it) => acc + (it.attendedCount || 0), 0);
-      const totalSessionsAll = items.reduce((acc, it) => acc + (it.totalSessionsCount || 0), 0);
-      const overallPct = totalSessionsAll > 0
-        ? Math.min(100, Math.round((totalAttendedAll / totalSessionsAll) * 100))
-        : 0;
 
       const chips = items.map(item => {
         const cObj = item.courseObj;
@@ -4131,9 +4145,9 @@
         const firstSec = secArr[0] || "";
         const firstKind = secArr.length ? "Section" : ([...item.kinds][0] || "Lecture");
         const secText = secArr.length ? ` (${secArr.join(", ")})` : "";
-        const summaryText = item.totalSessionsCount > 0
-          ? ` — ${item.attendedCount}/${item.totalSessionsCount} ${lang === "ar" ? "جلسة" : "sessions"} (${item.attendancePct}%)`
-          : ` — ${item.attendedCount} ${lang === "ar" ? "حضور" : "attended"}`;
+        const summaryText = lang === "ar"
+          ? ` — ${item.attendedCount} مرة`
+          : ` — ${item.attendedCount} times`;
         return `
           <button
             type="button"
@@ -4149,15 +4163,15 @@
         const cObj = item.courseObj;
         const secArr = [...item.sections];
         const secLabel = secArr.length ? ` • ${lang === "ar" ? "سكشن" : "Sec"}: ${secArr.join(", ")}` : "";
-        const ratioText = item.totalSessionsCount > 0
-          ? `${item.attendedCount} / ${item.totalSessionsCount} (${item.attendancePct}%)`
-          : `${item.attendedCount} ${lang === "ar" ? "حضور" : "attended"}`;
+        const countText = lang === "ar"
+          ? `${item.attendedCount} مرة`
+          : `${item.attendedCount} times`;
         return `
           <div style="background:#080f1e; border:1px solid var(--border); border-radius:10px; padding:10px 12px; min-width:190px; flex:1;">
             <div style="font-size:13px; font-weight:700; color:#fff;">${esc(cObj.course)}</div>
             <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">${esc(cObj.year || "")}${esc(secLabel)}</div>
             <div style="font-size:13px; font-weight:800; color:#6ee7b7; margin-top:6px;">
-              ${lang === "ar" ? "حضورك في المادة:" : "Your Attendance:"} ${esc(ratioText)}
+              ${lang === "ar" ? "عدد مرات الحضور:" : "Attendance Count:"} ${esc(countText)}
             </div>
           </div>
         `;
@@ -4172,8 +4186,8 @@
           </span>
           <span class="tag" style="background:var(--success-bg); color:#6ee7b7;">
             ${lang === "ar"
-              ? `إجمالي حضورك: ${totalAttendedAll} / ${totalSessionsAll} (${overallPct}%)`
-              : `Total Attendance: ${totalAttendedAll} / ${totalSessionsAll} (${overallPct}%)`}
+              ? `إجمالي مرات الحضور: ${totalAttendedAll} مرة`
+              : `Total Attendance: ${totalAttendedAll} times`}
           </span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">${chips}</div>
