@@ -607,7 +607,6 @@
       <div class="other-devices-bar staff-only" id="otherDevicesSummary" style="display:none;"></div>
     </section>
 
-    <!-- صندوق تصفية المواد بكود الطالب -->
     <section class="card" id="studentCodeFilterCard">
       <div class="card-header">
         <h3 id="studentCodeFilterTitle">موادّي حسب الكود الجامعي</h3>
@@ -944,7 +943,6 @@
     </section>
   </div>
 
-  <!-- نافذة تأكيد أو رفض مباشرة -->
   <div class="confirm-backdrop" id="confirmActionModal">
     <div class="confirm-box">
       <h3 id="confirmModalTitle" style="margin:0 0 8px; color:#fca5a5;">تأكيد الإجراء</h3>
@@ -1942,10 +1940,12 @@
         showAlert("docAuthAlert", "err", "أدخل إيميل صحيح وكلمة مرور 6 أحرف فأكثر.");
         return;
       }
+      const redirectUrl = `${window.location.origin}${window.location.pathname}`;
       const { error } = await authCreatorClient.auth.signUp({
         email,
         password,
         options: {
+          emailRedirectTo: redirectUrl,
           data: {
             force_password_change: true
           }
@@ -1957,7 +1957,7 @@
       }
       document.getElementById("newDocEmail").value = "";
       document.getElementById("newDocPassword").value = "";
-      showAlert("docAuthAlert", "ok", `تم إنشاء حساب الدكتور (${email}) مع إتاحة تغيير كلمة المرور عند أول تسجيل دخول.`);
+      showAlert("docAuthAlert", "ok", `تم إنشاء حساب الدكتور (${email}) وإرسال رابط التفعيل الموجه لصفحة الموقع.`);
     }
 
     function showAlert(id, type, msg) {
@@ -2429,7 +2429,6 @@
         return Boolean(stUid && logUid && logUid === stUid);
       });
 
-      // نحسب الجلسات الفريدة عبر كل أجهزة ESP للمسار الحالي (المادة + النوع/السكشن) دون أن يتغير الرقم بتغيير الجهاز
       const distinctSessions = new Set();
       trackLogs.forEach(l => {
         const parsed = parseSessionTagParts(l.session_tag || l.section || "");
@@ -3938,7 +3937,6 @@
       }
     });
 
-
     let activeStudentCodeFilter = "";
 
     function parseSessionTagParts(tag) {
@@ -4043,9 +4041,8 @@
         }));
       });
 
-      // أولاً: نحسب الجلسات الفريدة من السجلات لكل طالب مطابق للكود، ثم نأخذ الحد الأقصى حتى لا يتكرر العد عند تعدد سجلات الطالب أو اختلاف صياغة session_tag
-      const perStudentCourseSessions = new Map(); // `${courseId}::${stuKey}` -> Set(sessionSignature)
-      const courseFallbackCounts = new Map(); // courseId -> maxCount
+      const perStudentCourseSessions = new Map();
+      const courseFallbackCounts = new Map();
 
       allLogs.forEach(l => {
         const logCode = String(l.student_code || l.code || "").trim().toLowerCase();
@@ -4076,7 +4073,6 @@
           ? `ID:${String(l.student_id)}`
           : `CODE:${logCode || codeNorm}`;
 
-        // مفتاح الجلسة الحقيقي لتفادي عد نفس الجلسة مرتين لو اختلف اسم الجهاز أو صياغة التاج
         const sessionSig = parsed.sessionLabel
           ? `${cObj.id}::${parsed.kind}::${parsed.section || ""}::${parsed.sessionLabel.toLowerCase()}`
           : (parsed.rawTag ? `TAG:${parsed.rawTag}` : `ROW:${String(l.id)}`);
