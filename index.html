@@ -2406,9 +2406,17 @@
     function isLogInTrackAcrossSessions(log, c) {
       if (!c) return false;
       const tag = String(log.session_tag || log.section || "").trim();
-      const part = selKind === "Section" ? `Section (${selSection})` : "Lecture";
-      const expectedPrefix = `${c.dept} | ${c.year} | ${c.course} - ${part} [${selDevice}] `;
-      return tag.startsWith(expectedPrefix);
+      if (!tag) return false;
+      const parsed = parseSessionTagParts(tag);
+      const deptMatch = !parsed.dept || parsed.dept.toLowerCase() === String(c.dept || "").trim().toLowerCase();
+      const yearMatch = !parsed.year || parsed.year.toLowerCase() === String(c.year || "").trim().toLowerCase();
+      const courseMatch = parsed.courseName.toLowerCase() === String(c.course || "").trim().toLowerCase();
+      if (!deptMatch || !yearMatch || !courseMatch) return false;
+
+      if (selKind === "Section") {
+        return parsed.kind === "Section" && parsed.section.trim().toLowerCase() === String(selSection || "").trim().toLowerCase();
+      }
+      return parsed.kind === "Lecture";
     }
 
     function computeStudentTrackAttendanceCount(student, c) {
@@ -2421,10 +2429,15 @@
         return Boolean(stUid && logUid && logUid === stUid);
       });
 
+      // نحسب الجلسات الفريدة عبر كل أجهزة ESP للمسار الحالي (المادة + النوع/السكشن) دون أن يتغير الرقم بتغيير الجهاز
       const distinctSessions = new Set();
       trackLogs.forEach(l => {
-        const tag = String(l.session_tag || l.section || "").trim();
-        distinctSessions.add(tag || String(l.id));
+        const parsed = parseSessionTagParts(l.session_tag || l.section || "");
+        const sLabel = (parsed.sessionLabel || normalizeSessionName(sessionName)).trim().toLowerCase();
+        const kindPart = parsed.kind === "Section" ? `Section (${parsed.section.trim().toLowerCase()})` : "Lecture";
+        const courseKey = `${String(c.dept || "").trim().toLowerCase()}|${String(c.year || "").trim().toLowerCase()}|${String(c.course || "").trim().toLowerCase()}`;
+        const sig = parsed.courseName ? `${courseKey}|${kindPart}|${sLabel}` : (String(l.session_tag || l.section || "").trim() || String(l.id));
+        distinctSessions.add(sig);
       });
       return distinctSessions.size;
     }
@@ -4030,6 +4043,10 @@
         }));
       });
 
+      // أولاً: نحسب الجلسات الفريدة من السجلات لكل طالب مطابق للكود، ثم نأخذ الحد الأقصى حتى لا يتكرر العد عند تعدد سجلات الطالب أو اختلاف صياغة session_tag
+      const perStudentCourseSessions = new Map(); // `${courseId}::${stuKey}` -> Set(sessionSignature)
+      const courseFallbackCounts = new Map(); // courseId -> maxCount
+
       allLogs.forEach(l => {
         const logCode = String(l.student_code || l.code || "").trim().toLowerCase();
         const byId = l.student_id != null && matchedStudentIds.has(String(l.student_id));
@@ -4037,15 +4054,54 @@
         if (!byId && !byCode) return;
 
         const parsed = parseSessionTagParts(l.session_tag || l.section || "");
-        if (parsed.courseName) {
-          registerCourseEntry({
-            dept: parsed.dept,
-            year: parsed.year,
-            courseName: parsed.courseName,
-            kind: parsed.kind,
-            section: parsed.section,
-            sessionKey: parsed.rawTag || String(l.id)
-          });
+        if (!parsed.courseName) return;
+
+        const matchedCourseObj = courses.find(c =>
+          (!parsed.dept || String(c.dept || "").trim().toLowerCase() === String(parsed.dept).trim().toLowerCase()) &&
+          (!parsed.year || String(c.year || "").trim().toLowerCase() === String(parsed.year).trim().toLowerCase()) &&
+          String(c.course || "").trim().toLowerCase() === String(parsed.courseName || "").trim().toLowerCase()
+        ) || courses.find(c =>
+          String(c.course || "").trim().toLowerCase() === String(parsed.courseName || "").trim().toLowerCase()
+        );
+
+        const cObj = matchedCourseObj || {
+          id: "dyn_" + encodeURIComponent(`${parsed.dept || ""}_${parsed.year || ""}_${parsed.courseName}`),
+          dept: parsed.dept || "",
+          year: parsed.year || "",
+          course: parsed.courseName,
+          sections: parsed.section ? [parsed.section] : []
+        };
+
+        const stuKey = l.student_id != null
+          ? `ID:${String(l.student_id)}`
+          : `CODE:${logCode || codeNorm}`;
+
+        // مفتاح الجلسة الحقيقي لتفادي عد نفس الجلسة مرتين لو اختلف اسم الجهاز أو صياغة التاج
+        const sessionSig = parsed.sessionLabel
+          ? `${cObj.id}::${parsed.kind}::${parsed.section || ""}::${parsed.sessionLabel.toLowerCase()}`
+          : (parsed.rawTag ? `TAG:${parsed.rawTag}` : `ROW:${String(l.id)}`);
+
+        registerCourseEntry({
+          dept: parsed.dept,
+          year: parsed.year,
+          courseName: parsed.courseName,
+          kind: parsed.kind,
+          section: parsed.section,
+          sessionKey: sessionSig
+        });
+
+        const mapKey = `${cObj.id}::${stuKey}`;
+        if (!perStudentCourseSessions.has(mapKey)) {
+          perStudentCourseSessions.set(mapKey, new Set());
+        }
+        perStudentCourseSessions.get(mapKey).add(sessionSig);
+      });
+
+      perStudentCourseSessions.forEach((sessSet, mapKey) => {
+        const courseId = mapKey.split("::")[0];
+        const prevMax = courseFallbackCounts.get(courseId) || 0;
+        if (sessSet.size > prevMax) {
+          courseFallbackCounts.set(courseId, sessSet.size);
         }
       });
 
@@ -4062,7 +4118,9 @@
         entry.sessions.forEach(sTag => {
           if (sTag) allCourseSessionTags.add(sTag);
         });
-        const attendedCount = entry.sessions.size;
+        const attendedCount = courseFallbackCounts.has(cObj.id)
+          ? courseFallbackCounts.get(cObj.id)
+          : entry.sessions.size;
         const totalSessionsCount = allCourseSessionTags.size;
         const attendancePct = totalSessionsCount > 0
           ? Math.min(100, Math.round((attendedCount / totalSessionsCount) * 100))
