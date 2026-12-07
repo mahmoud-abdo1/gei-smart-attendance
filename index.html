@@ -502,21 +502,12 @@
 
     <section class="card" id="recoveryPasswordCard" style="display:none;">
       <div class="card-header">
-        <h3>تأكيد رمز OTP وتعيين كلمة مرور جديدة</h3>
-        <span class="tag" id="recoveryTargetEmailBadge"></span>
+        <h3>تعيين كلمة مرور جديدة</h3>
       </div>
       <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">
-        تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك الإلكتروني عبر Resend. أدخل الرمز وكلمة المرور الجديدة (6 أحرف فأكثر).
+        أدخل كلمة المرور الجديدة لحسابك (6 أحرف فأكثر).
       </p>
       <div class="form-grid">
-        <div class="field">
-          <label for="recoveryEmailInput">البريد الإلكتروني</label>
-          <input type="email" id="recoveryEmailInput" autocomplete="email" />
-        </div>
-        <div class="field">
-          <label for="recoveryOtpInput">رمز التحقق (OTP - 6 أرقام)</label>
-          <input type="text" id="recoveryOtpInput" maxlength="6" placeholder="123456" autocomplete="one-time-code" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
-        </div>
         <div class="field">
           <label for="recoveryNewPassword">كلمة المرور الجديدة</label>
           <input type="password" id="recoveryNewPassword" autocomplete="new-password" onkeydown="if(event.key==='Enter') completePasswordRecovery()" />
@@ -527,8 +518,7 @@
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-success" id="saveRecoveryPassBtn" onclick="completePasswordRecovery()">تأكيد وتغيير كلمة المرور</button>
-        <button type="button" class="btn btn-ghost" id="resendOtpBtn" onclick="resendSitePasswordOtp()">إعادة إرسال الرمز</button>
+        <button type="button" class="btn btn-success" id="saveRecoveryPassBtn" onclick="completePasswordRecovery()">حفظ كلمة المرور الجديدة</button>
         <button type="button" class="btn btn-ghost" onclick="dismissRecoveryPasswordCard()">إغلاق</button>
       </div>
       <div id="recoveryAlert" class="alert"></div>
@@ -1939,27 +1929,6 @@
       }, "جاري الحفظ...");
     }
 
-    function getEdgeFunctionUrl() {
-      const base = String(activeSbUrl || SUPABASE_URL).replace(/\/+$/, "");
-      return `${base}/functions/v1/smart-handler`;
-    }
-
-    async function invokeSiteOtpEdge(payload) {
-      const url = getEdgeFunctionUrl();
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": activeSbKey || SUPABASE_KEY,
-          "Authorization": `Bearer ${activeSbKey || SUPABASE_KEY}`
-        },
-        body: JSON.stringify(payload)
-      });
-      let data = {};
-      try { data = await res.json(); } catch (_) {}
-      return { ok: res.ok && data?.ok !== false, status: res.status, data };
-    }
-
     async function sendPasswordResetEmail() {
       const btn = document.getElementById("forgotPasswordBtn");
       const emailEl = document.getElementById("authEmail");
@@ -1972,58 +1941,39 @@
         return;
       }
 
-      await runActionWithButton(btn, async () => {
-        const { ok, data } = await invokeSiteOtpEdge({
-          action: "request_site_password_otp",
-          email
-        });
+      const { data: userCheckData, error: userCheckError } = await clientSb.rpc("check_auth_user_exists", {
+        p_email: email
+      });
 
-        if (!ok) {
-          const msg = data?.message || data?.error || "تعذر إرسال رمز OTP.";
-          showAlert("loginAlert", "err", msg);
-          triggerButtonErrorFeedback(btn);
-          return;
-        }
-
-        const recCard = document.getElementById("recoveryPasswordCard");
-        const recEmailInp = document.getElementById("recoveryEmailInput");
-        const recBadge = document.getElementById("recoveryTargetEmailBadge");
-        if (recCard) recCard.style.display = "";
-        if (recEmailInp) recEmailInp.value = email;
-        if (recBadge) recBadge.textContent = email;
-        document.getElementById("recoveryOtpInput")?.focus();
-        showAlert("loginAlert", "ok", `تم إرسال رمز التحقق (OTP) إلى (${email}). أدخل الرمز وكلمة المرور الجديدة بالأسفل.`);
-      }, "جاري إرسال الرمز...");
-    }
-
-    async function resendSitePasswordOtp() {
-      const btn = document.getElementById("resendOtpBtn");
-      const recEmailInp = document.getElementById("recoveryEmailInput");
-      const email = (recEmailInp?.value || document.getElementById("authEmail")?.value || "").trim().toLowerCase();
-      if (!email) {
-        showAlert("recoveryAlert", "warn", "أدخل البريد الإلكتروني أولاً.");
+      if (userCheckError) {
+        showAlert("loginAlert", "err", "تعذر التحقق من وجود الحساب: " + userCheckError.message);
         triggerButtonErrorFeedback(btn);
         return;
       }
-      await runActionWithButton(btn, async () => {
-        const { ok, data } = await invokeSiteOtpEdge({
-          action: "request_site_password_otp",
-          email
-        });
-        if (!ok) {
-          showAlert("recoveryAlert", "err", data?.message || data?.error || "تعذر إعادة إرسال الرمز.");
-          triggerButtonErrorFeedback(btn);
-          return;
-        }
-        showAlert("recoveryAlert", "ok", `تم إرسال رمز تحقق جديد إلى (${email}).`);
-      }, "جاري الإرسال...");
+
+      if (userCheckData === false) {
+        showAlert("loginAlert", "err", `البريد الإلكتروني (${email}) غير مسجّل في النظام.`);
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await clientSb.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl
+      });
+
+      if (error) {
+        showAlert("loginAlert", "err", "تعذر إرسال رابط الاستعادة: " + error.message);
+        triggerButtonErrorFeedback(btn);
+        return;
+      }
+
+      showAlert("loginAlert", "ok", `تم إرسال رابط استعادة كلمة المرور إلى (${email}). افتح الرابط من بريدك لتعيين كلمة مرور جديدة.`);
     }
 
     function dismissRecoveryPasswordCard() {
       const card = document.getElementById("recoveryPasswordCard");
       if (card) card.style.display = "none";
-      const otpInp = document.getElementById("recoveryOtpInput");
-      if (otpInp) otpInp.value = "";
       document.getElementById("recoveryNewPassword").value = "";
       document.getElementById("recoveryConfirmPassword").value = "";
       clearAlert("recoveryAlert");
@@ -2031,26 +1981,11 @@
 
     async function completePasswordRecovery() {
       const btn = document.getElementById("saveRecoveryPassBtn");
-      const recEmailInp = document.getElementById("recoveryEmailInput");
-      const otpInp = document.getElementById("recoveryOtpInput");
       const passEl = document.getElementById("recoveryNewPassword");
       const confirmEl = document.getElementById("recoveryConfirmPassword");
-
-      const email = (recEmailInp?.value || document.getElementById("authEmail")?.value || "").trim().toLowerCase();
-      const otp = (otpInp?.value || "").trim();
       const newPassword = passEl.value || "";
       const confirmPassword = confirmEl.value || "";
 
-      if (!email) {
-        showAlert("recoveryAlert", "err", "أدخل البريد الإلكتروني.");
-        triggerButtonErrorFeedback(btn);
-        return;
-      }
-      if (!otp || otp.length < 4) {
-        showAlert("recoveryAlert", "err", "أدخل رمز التحقق (OTP) المرسل إلى بريدك.");
-        triggerButtonErrorFeedback(btn);
-        return;
-      }
       if (newPassword.length < 6) {
         showAlert("recoveryAlert", "err", "كلمة المرور الجديدة يجب أن تكون 6 أحرف فأكثر.");
         triggerButtonErrorFeedback(btn);
@@ -2063,27 +1998,21 @@
       }
 
       await runActionWithButton(btn, async () => {
-        const { ok, data } = await invokeSiteOtpEdge({
-          action: "reset_site_password_with_otp",
-          email,
-          otp,
-          new_password: newPassword
+        const { data, error } = await clientSb.auth.updateUser({
+          password: newPassword,
+          data: { force_password_change: false }
         });
-
-        if (!ok) {
-          const errMsg = data?.message || data?.error || "فشل التحقق من الرمز أو تحديث كلمة المرور.";
-          showAlert("recoveryAlert", "err", errMsg);
+        if (error) {
+          showAlert("recoveryAlert", "err", "تعذر تعيين كلمة المرور الجديدة: " + error.message);
           triggerButtonErrorFeedback(btn);
           return;
         }
-
-        if (otpInp) otpInp.value = "";
+        if (data?.user) currentAuthUser = data.user;
         passEl.value = "";
         confirmEl.value = "";
-        const authEmailEl = document.getElementById("authEmail");
-        if (authEmailEl) authEmailEl.value = email;
-        showAlert("recoveryAlert", "ok", "تم التحقق من الرمز وتغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.");
-        setTimeout(() => dismissRecoveryPasswordCard(), 1500);
+        showAlert("recoveryAlert", "ok", "تم تعيين كلمة المرور الجديدة بنجاح.");
+        syncFirstLoginPasswordPrompt();
+        setTimeout(() => dismissRecoveryPasswordCard(), 1200);
       }, "جاري التحديث...");
     }
 
@@ -4620,7 +4549,7 @@
         currentAuthUser = sess?.user || null;
         role = await resolveUserRole(currentAuthUser);
         applyRoleUI();
-        if (event === "PASSWORD_RECOVERY") {
+        if (event === "PASSWORD_RECOVERY" || window.location.hash.includes("type=recovery")) {
           const recCard = document.getElementById("recoveryPasswordCard");
           if (recCard) recCard.style.display = "";
         }
